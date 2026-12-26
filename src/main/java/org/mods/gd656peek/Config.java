@@ -260,51 +260,118 @@ public final class Config {
     }
 
     public static void saveToSpecAndBake() {
-        if (!SPEC.isLoaded()) {
+        writeAllToDisk();
+        if (SPEC.isLoaded()) {
+            try {
+                SMOOTHING_CURVE_CONFIG.set(smoothingCurve.id);
+                RETURN_SMOOTHING_CURVE_CONFIG.set(returnSmoothingCurve.id);
+                PEEK_IN_DURATION_CONFIG.set(peekInDurationSeconds);
+                PEEK_OUT_DURATION_CONFIG.set(peekOutDurationSeconds);
+                PEEK_SWITCH_DURATION_MULT_CONFIG.set(peekSwitchDurationMultiplier);
+                CURVE_EXPONENT_CONFIG.set(curveExponent);
+                CURVE_OVERSHOOT_STRENGTH_CONFIG.set(curveOvershootStrength);
+                SPRING_DAMPING_RATIO_CONFIG.set(springDampingRatio);
+                VELOCITY_CARRY_OVER_CONFIG.set(velocityCarryOver);
+                FRAME_RATE_INDEPENDENT_VISUAL_CONFIG.set(frameRateIndependentVisual);
+
+                LEAN_ANGLE_CONFIG.set(leanAngle);
+                THIRD_PERSON_LEAN_ANGLE_CONFIG.set(thirdPersonLeanAngle);
+                ADS_ROLL_MULTIPLIER_CONFIG.set(adsRollMultiplier);
+                CROUCH_ROLL_MULTIPLIER_CONFIG.set(crouchRollMultiplier);
+                PRONE_ROLL_MULTIPLIER_CONFIG.set(proneRollMultiplier);
+                TACZ_TWEAKS_TILT_GUN_ROLL_MULT_CONFIG.set(taczTweaksTiltGunRollMultiplier);
+                CAMERA_ARC_DROP_AMOUNT_CONFIG.set(cameraArcDropAmount);
+                PEEK_INPUT_MODE_CONFIG.set(peekInputMode.id);
+                HOLD_OVERLAP_PRIORITY_CONFIG.set(holdOverlapPriority.id);
+                DUAL_PEEK_RESETS_CONFIG.set(dualPeekResets);
+                INPUT_BUFFER_MS_CONFIG.set(inputBufferMs);
+                WALL_SAFE_DISPLACEMENT_MODE_CONFIG.set(wallSafeDisplacementMode.id);
+                WALL_CLEARANCE_LIMIT_ENABLED_CONFIG.set(wallClearanceLimitEnabled);
+                WALL_CLEARANCE_MARGIN_CONFIG.set(wallClearanceMargin);
+                WALL_CLEARANCE_HEAD_SWING_REACH_CONFIG.set(wallClearanceHeadSwingReach);
+                WALL_CLEARANCE_MIN_THRESHOLD_CONFIG.set(wallClearanceMinThreshold);
+                RESET_PEEK_ON_GUI_OPEN_CONFIG.set(resetPeekOnGuiOpen);
+
+                AUTO_PEEK_ENABLED_CONFIG.set(autoPeekEnabled);
+                AUTO_PEEK_REQUIRE_AIM_CONFIG.set(autoPeekRequireAim);
+                AUTO_PEEK_AIM_THRESHOLD_CONFIG.set(autoPeekAimThreshold);
+                AUTO_PEEK_ALLOW_CROUCH_CONFIG.set(autoPeekAllowCrouch);
+                AUTO_PEEK_ALLOW_STANDING_CONFIG.set(autoPeekAllowStanding);
+                AUTO_PEEK_ALLOW_PRONE_CONFIG.set(autoPeekAllowProne);
+                AUTO_PEEK_DETECT_DISTANCE_CONFIG.set(autoPeekDetectDistance);
+                AUTO_PEEK_CONFIRM_MS_CONFIG.set(autoPeekConfirmMs);
+                AUTO_PEEK_RELEASE_MS_CONFIG.set(autoPeekReleaseMs);
+                SUPPRESS_AUTO_PEEK_WHEN_GUN_TUCKED_CONFIG.set(suppressAutoPeekWhenGunTucked);
+
+                SPEC.save();
+            } catch (IllegalStateException ignored) {
+                // Backing Forge FileConfig was closed or detached; disk TOML is already persisted cleanly.
+            }
+        }
+    }
+
+    private static void writeAllToDisk() {
+        Path configPath = getClientConfigPath();
+        if (configPath == null) {
             return;
         }
-        SMOOTHING_CURVE_CONFIG.set(smoothingCurve.id);
-        RETURN_SMOOTHING_CURVE_CONFIG.set(returnSmoothingCurve.id);
-        PEEK_IN_DURATION_CONFIG.set(peekInDurationSeconds);
-        PEEK_OUT_DURATION_CONFIG.set(peekOutDurationSeconds);
-        PEEK_SWITCH_DURATION_MULT_CONFIG.set(peekSwitchDurationMultiplier);
-        CURVE_EXPONENT_CONFIG.set(curveExponent);
-        CURVE_OVERSHOOT_STRENGTH_CONFIG.set(curveOvershootStrength);
-        SPRING_DAMPING_RATIO_CONFIG.set(springDampingRatio);
-        VELOCITY_CARRY_OVER_CONFIG.set(velocityCarryOver);
-        FRAME_RATE_INDEPENDENT_VISUAL_CONFIG.set(frameRateIndependentVisual);
+        try {
+            Files.createDirectories(configPath.getParent());
+            try (CommentedFileConfig file = CommentedFileConfig.builder(configPath).sync().build()) {
+                if (Files.exists(configPath)) {
+                    file.load();
+                }
+                file.set("smoothingCurve", smoothingCurve.id);
+                file.set("returnSmoothingCurve", returnSmoothingCurve.id);
+                file.set("peekInDurationSeconds", peekInDurationSeconds);
+                file.set("peekOutDurationSeconds", peekOutDurationSeconds);
+                file.set("peekSwitchDurationMultiplier", peekSwitchDurationMultiplier);
+                file.set("curveExponent", curveExponent);
+                file.set("curveOvershootStrength", curveOvershootStrength);
+                file.set("springDampingRatio", springDampingRatio);
+                file.set("velocityCarryOver", velocityCarryOver);
+                file.set("frameRateIndependentVisual", frameRateIndependentVisual);
 
-        LEAN_ANGLE_CONFIG.set(leanAngle);
-        THIRD_PERSON_LEAN_ANGLE_CONFIG.set(thirdPersonLeanAngle);
-        ADS_ROLL_MULTIPLIER_CONFIG.set(adsRollMultiplier);
-        CROUCH_ROLL_MULTIPLIER_CONFIG.set(crouchRollMultiplier);
-        PRONE_ROLL_MULTIPLIER_CONFIG.set(proneRollMultiplier);
-        TACZ_TWEAKS_TILT_GUN_ROLL_MULT_CONFIG.set(taczTweaksTiltGunRollMultiplier);
-        CAMERA_ARC_DROP_AMOUNT_CONFIG.set(cameraArcDropAmount);
-        PEEK_INPUT_MODE_CONFIG.set(peekInputMode.id);
-        HOLD_OVERLAP_PRIORITY_CONFIG.set(holdOverlapPriority.id);
-        DUAL_PEEK_RESETS_CONFIG.set(dualPeekResets);
-        INPUT_BUFFER_MS_CONFIG.set(inputBufferMs);
-        WALL_SAFE_DISPLACEMENT_MODE_CONFIG.set(wallSafeDisplacementMode.id);
-        WALL_CLEARANCE_LIMIT_ENABLED_CONFIG.set(wallClearanceLimitEnabled);
-        WALL_CLEARANCE_MARGIN_CONFIG.set(wallClearanceMargin);
-        WALL_CLEARANCE_HEAD_SWING_REACH_CONFIG.set(wallClearanceHeadSwingReach);
-        WALL_CLEARANCE_MIN_THRESHOLD_CONFIG.set(wallClearanceMinThreshold);
-        RESET_PEEK_ON_GUI_OPEN_CONFIG.set(resetPeekOnGuiOpen);
+                file.set("leanAngle", leanAngle);
+                file.set("thirdPersonLeanAngle", thirdPersonLeanAngle);
+                file.set("adsRollMultiplier", adsRollMultiplier);
+                file.set("crouchRollMultiplier", crouchRollMultiplier);
+                file.set("proneRollMultiplier", proneRollMultiplier);
+                file.set("taczTweaksTiltGunRollMultiplier", taczTweaksTiltGunRollMultiplier);
+                file.set("cameraArcDropAmount", cameraArcDropAmount);
+                file.set("peekInputMode", peekInputMode.id);
+                file.set("holdOverlapPriority", holdOverlapPriority.id);
+                file.set("dualPeekResets", dualPeekResets);
+                file.set("inputBufferMs", inputBufferMs);
+                file.set("wallSafeDisplacementMode", wallSafeDisplacementMode.id);
+                file.set("wallClearanceLimitEnabled", wallClearanceLimitEnabled);
+                file.set("wallClearanceMargin", wallClearanceMargin);
+                file.set("wallClearanceHeadSwingReach", wallClearanceHeadSwingReach);
+                file.set("wallClearanceMinThreshold", wallClearanceMinThreshold);
+                file.set("resetPeekOnGuiOpen", resetPeekOnGuiOpen);
 
-        AUTO_PEEK_ENABLED_CONFIG.set(autoPeekEnabled);
-        AUTO_PEEK_REQUIRE_AIM_CONFIG.set(autoPeekRequireAim);
-        AUTO_PEEK_AIM_THRESHOLD_CONFIG.set(autoPeekAimThreshold);
-        AUTO_PEEK_ALLOW_CROUCH_CONFIG.set(autoPeekAllowCrouch);
-        AUTO_PEEK_ALLOW_STANDING_CONFIG.set(autoPeekAllowStanding);
-        AUTO_PEEK_ALLOW_PRONE_CONFIG.set(autoPeekAllowProne);
-        AUTO_PEEK_DETECT_DISTANCE_CONFIG.set(autoPeekDetectDistance);
-        AUTO_PEEK_CONFIRM_MS_CONFIG.set(autoPeekConfirmMs);
-        AUTO_PEEK_RELEASE_MS_CONFIG.set(autoPeekReleaseMs);
-        SUPPRESS_AUTO_PEEK_WHEN_GUN_TUCKED_CONFIG.set(suppressAutoPeekWhenGunTucked);
+                file.set("autoPeekEnabled", autoPeekEnabled);
+                file.set("autoPeekRequireAim", autoPeekRequireAim);
+                file.set("autoPeekAimThreshold", autoPeekAimThreshold);
+                file.set("autoPeekAllowCrouch", autoPeekAllowCrouch);
+                file.set("autoPeekAllowStanding", autoPeekAllowStanding);
+                file.set("autoPeekAllowProne", autoPeekAllowProne);
+                file.set("autoPeekDetectDistance", autoPeekDetectDistance);
+                file.set("autoPeekConfirmMs", autoPeekConfirmMs);
+                file.set("autoPeekReleaseMs", autoPeekReleaseMs);
+                file.set("suppressAutoPeekWhenGunTucked", suppressAutoPeekWhenGunTucked);
+                file.save();
+            }
+        } catch (Exception ignored) {
+        }
+    }
 
-        SPEC.save();
-        bake();
+    private static Path getClientConfigPath() {
+        try {
+            return FMLPaths.CONFIGDIR.get().resolve("gd656peek-client.toml");
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     public static boolean isToggleMode() {
@@ -327,18 +394,82 @@ public final class Config {
     }
 
     public static boolean reloadFromDisk() {
-        Path configPath = FMLPaths.CONFIGDIR.get().resolve("gd656peek-client.toml");
+        Path configPath = getClientConfigPath();
+        if (configPath == null) {
+            return false;
+        }
         try {
             Files.createDirectories(configPath.getParent());
             try (CommentedFileConfig file = CommentedFileConfig.builder(configPath).sync().build()) {
-                file.load();
-                SPEC.setConfig(file);
-                bake();
+                if (Files.exists(configPath)) {
+                    file.load();
+                }
+                smoothingCurve = PeekDynamics.SmoothingCurve.fromId(readString(file, "smoothingCurve", smoothingCurve.id));
+                returnSmoothingCurve = PeekDynamics.ReturnCurveMode.fromId(readString(file, "returnSmoothingCurve", returnSmoothingCurve.id));
+                peekInDurationSeconds = readDouble(file, "peekInDurationSeconds", peekInDurationSeconds, 0.02, 1.50);
+                peekOutDurationSeconds = readDouble(file, "peekOutDurationSeconds", peekOutDurationSeconds, 0.02, 1.50);
+                peekSwitchDurationMultiplier = readDouble(file, "peekSwitchDurationMultiplier", peekSwitchDurationMultiplier, 0.40, 2.00);
+                curveExponent = readDouble(file, "curveExponent", curveExponent, 0.50, 2.00);
+                curveOvershootStrength = readDouble(file, "curveOvershootStrength", curveOvershootStrength, 0.0, 2.0);
+                springDampingRatio = readDouble(file, "springDampingRatio", springDampingRatio, 0.45, 1.50);
+                velocityCarryOver = readDouble(file, "velocityCarryOver", velocityCarryOver, 0.0, 1.0);
+                frameRateIndependentVisual = readBool(file, "frameRateIndependentVisual", frameRateIndependentVisual);
+
+                leanAngle = readDouble(file, "leanAngle", leanAngle, 0.0, 30.0);
+                thirdPersonLeanAngle = readDouble(file, "thirdPersonLeanAngle", thirdPersonLeanAngle, 0.0, 30.0);
+                adsRollMultiplier = readDouble(file, "adsRollMultiplier", adsRollMultiplier, 0.2, 1.5);
+                crouchRollMultiplier = readDouble(file, "crouchRollMultiplier", crouchRollMultiplier, 0.2, 1.5);
+                proneRollMultiplier = readDouble(file, "proneRollMultiplier", proneRollMultiplier, 0.2, 1.5);
+                taczTweaksTiltGunRollMultiplier = readDouble(file, "taczTweaksTiltGunRollMultiplier", taczTweaksTiltGunRollMultiplier, 0.0, 1.5);
+                cameraArcDropAmount = readDouble(file, "cameraArcDropAmount", cameraArcDropAmount, 0.0, 0.15);
+                peekInputMode = PeekInputMode.fromId(readString(file, "peekInputMode", peekInputMode.id));
+                holdOverlapPriority = HoldOverlapPriority.fromId(readString(file, "holdOverlapPriority", holdOverlapPriority.id));
+                dualPeekResets = readBool(file, "dualPeekResets", dualPeekResets);
+                inputBufferMs = readInt(file, "inputBufferMs", inputBufferMs, 0, 250);
+                wallSafeDisplacementMode = WallSafeDisplacementMode.fromId(readString(file, "wallSafeDisplacementMode", wallSafeDisplacementMode.id));
+                wallClearanceLimitEnabled = readBool(file, "wallClearanceLimitEnabled", wallClearanceLimitEnabled);
+                wallClearanceMargin = readDouble(file, "wallClearanceMargin", wallClearanceMargin, 0.20, 0.45);
+                wallClearanceHeadSwingReach = readDouble(file, "wallClearanceHeadSwingReach", wallClearanceHeadSwingReach, 0.05, 0.50);
+                wallClearanceMinThreshold = readDouble(file, "wallClearanceMinThreshold", wallClearanceMinThreshold, 0.0, 0.30);
+                resetPeekOnGuiOpen = readBool(file, "resetPeekOnGuiOpen", resetPeekOnGuiOpen);
+
+                autoPeekEnabled = readBool(file, "autoPeekEnabled", autoPeekEnabled);
+                autoPeekRequireAim = readBool(file, "autoPeekRequireAim", autoPeekRequireAim);
+                autoPeekAimThreshold = readDouble(file, "autoPeekAimThreshold", autoPeekAimThreshold, 0.1, 1.0);
+                autoPeekAllowCrouch = readBool(file, "autoPeekAllowCrouch", autoPeekAllowCrouch);
+                autoPeekAllowStanding = readBool(file, "autoPeekAllowStanding", autoPeekAllowStanding);
+                autoPeekAllowProne = readBool(file, "autoPeekAllowProne", autoPeekAllowProne);
+                autoPeekDetectDistance = readDouble(file, "autoPeekDetectDistance", autoPeekDetectDistance, 0.4, 1.5);
+                autoPeekConfirmMs = readInt(file, "autoPeekConfirmMs", autoPeekConfirmMs, 0, 400);
+                autoPeekReleaseMs = readInt(file, "autoPeekReleaseMs", autoPeekReleaseMs, 0, 600);
+                suppressAutoPeekWhenGunTucked = readBool(file, "suppressAutoPeekWhenGunTucked", suppressAutoPeekWhenGunTucked);
             }
             return true;
         } catch (Exception ignored) {
             return false;
         }
+    }
+
+    private static double readDouble(CommentedFileConfig file, String key, double fallback, double min, double max) {
+        Object raw = file.get(key);
+        double value = raw instanceof Number num ? num.doubleValue() : fallback;
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static int readInt(CommentedFileConfig file, String key, int fallback, int min, int max) {
+        Object raw = file.get(key);
+        int value = raw instanceof Number num ? num.intValue() : fallback;
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static boolean readBool(CommentedFileConfig file, String key, boolean fallback) {
+        Object raw = file.get(key);
+        return raw instanceof Boolean b ? b : fallback;
+    }
+
+    private static String readString(CommentedFileConfig file, String key, String fallback) {
+        Object raw = file.get(key);
+        return raw instanceof String s ? s : fallback;
     }
 
     public enum PeekInputMode {

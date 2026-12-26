@@ -132,28 +132,65 @@ public final class ServerConfig {
     }
 
     public static void saveToSpecAndBake() {
-        if (!SPEC.isLoaded()) {
+        writeAllToDisk();
+        if (SPEC.isLoaded()) {
+            try {
+                PLAYER_LATERAL_OFFSET_CONFIG.set(playerLateralOffset);
+                CROUCH_OFFSET_MULTIPLIER_CONFIG.set(crouchOffsetMultiplier);
+                PRONE_OFFSET_MULTIPLIER_CONFIG.set(proneOffsetMultiplier);
+                PEEK_DURATION_SECONDS_CONFIG.set(peekDurationSeconds);
+                PEEK_INTERVAL_SECONDS_CONFIG.set(peekIntervalSeconds);
+                BYPASS_COOLDOWN_ON_DIRECTION_SWITCH_CONFIG.set(bypassCooldownOnDirectionSwitch);
+                KEY_PEEK_ENABLED_CONFIG.set(keyPeekEnabled);
+                BETTER_PEEK_MODEL_ENABLED_CONFIG.set(betterPeekModelEnabled);
+                PRECISE_HEAD_HITBOX_ENABLED_CONFIG.set(preciseHeadHitboxEnabled);
+                ALLOW_PEEK_WHEN_PRONE_CONFIG.set(allowPeekWhenProne);
+                ALLOW_PEEK_WHEN_SWIMMING_CONFIG.set(allowPeekWhenSwimming);
+                SPRINT_PEEK_BEHAVIOR_CONFIG.set(sprintPeekBehavior.id);
+                PARCOOL_ACTION_BEHAVIOR_CONFIG.set(parcoolActionBehavior.id);
+                ALLOW_PEEK_WHEN_AIRBORNE_CONFIG.set(allowPeekWhenAirborne);
+                ALLOW_PEEK_WHEN_MOUNTED_CONFIG.set(allowPeekWhenMounted);
+                ALLOW_PEEK_WHEN_FLYING_CONFIG.set(allowPeekWhenFlying);
+                DISABLE_PEEK_IN_SPECTATOR_MODE_CONFIG.set(disablePeekInSpectatorMode);
+                SPEC.save();
+            } catch (IllegalStateException ignored) {
+                // Backing Forge FileConfig was closed or detached; disk TOML is already persisted cleanly.
+            }
+        }
+    }
+
+    private static void writeAllToDisk() {
+        Path configPath = getPersistentConfigPath();
+        if (configPath == null) {
             return;
         }
-        PLAYER_LATERAL_OFFSET_CONFIG.set(playerLateralOffset);
-        CROUCH_OFFSET_MULTIPLIER_CONFIG.set(crouchOffsetMultiplier);
-        PRONE_OFFSET_MULTIPLIER_CONFIG.set(proneOffsetMultiplier);
-        PEEK_DURATION_SECONDS_CONFIG.set(peekDurationSeconds);
-        PEEK_INTERVAL_SECONDS_CONFIG.set(peekIntervalSeconds);
-        BYPASS_COOLDOWN_ON_DIRECTION_SWITCH_CONFIG.set(bypassCooldownOnDirectionSwitch);
-        KEY_PEEK_ENABLED_CONFIG.set(keyPeekEnabled);
-        BETTER_PEEK_MODEL_ENABLED_CONFIG.set(betterPeekModelEnabled);
-        PRECISE_HEAD_HITBOX_ENABLED_CONFIG.set(preciseHeadHitboxEnabled);
-        ALLOW_PEEK_WHEN_PRONE_CONFIG.set(allowPeekWhenProne);
-        ALLOW_PEEK_WHEN_SWIMMING_CONFIG.set(allowPeekWhenSwimming);
-        SPRINT_PEEK_BEHAVIOR_CONFIG.set(sprintPeekBehavior.id);
-        PARCOOL_ACTION_BEHAVIOR_CONFIG.set(parcoolActionBehavior.id);
-        ALLOW_PEEK_WHEN_AIRBORNE_CONFIG.set(allowPeekWhenAirborne);
-        ALLOW_PEEK_WHEN_MOUNTED_CONFIG.set(allowPeekWhenMounted);
-        ALLOW_PEEK_WHEN_FLYING_CONFIG.set(allowPeekWhenFlying);
-        DISABLE_PEEK_IN_SPECTATOR_MODE_CONFIG.set(disablePeekInSpectatorMode);
-        SPEC.save();
-        bake();
+        try {
+            Files.createDirectories(configPath.getParent());
+            try (CommentedFileConfig file = CommentedFileConfig.builder(configPath).sync().build()) {
+                if (Files.exists(configPath)) {
+                    file.load();
+                }
+                file.set("playerLateralOffset", playerLateralOffset);
+                file.set("crouchOffsetMultiplier", crouchOffsetMultiplier);
+                file.set("proneOffsetMultiplier", proneOffsetMultiplier);
+                file.set("peekDurationSeconds", peekDurationSeconds);
+                file.set("peekIntervalSeconds", peekIntervalSeconds);
+                file.set("bypassCooldownOnDirectionSwitch", bypassCooldownOnDirectionSwitch);
+                file.set("keyPeekEnabled", keyPeekEnabled);
+                file.set("betterPeekModelEnabled", betterPeekModelEnabled);
+                file.set("preciseHeadHitboxEnabled", preciseHeadHitboxEnabled);
+                file.set("allowPeekWhenProne", allowPeekWhenProne);
+                file.set("allowPeekWhenSwimming", allowPeekWhenSwimming);
+                file.set("sprintPeekBehavior", sprintPeekBehavior.id);
+                file.set("parcoolActionBehavior", parcoolActionBehavior.id);
+                file.set("allowPeekWhenAirborne", allowPeekWhenAirborne);
+                file.set("allowPeekWhenMounted", allowPeekWhenMounted);
+                file.set("allowPeekWhenFlying", allowPeekWhenFlying);
+                file.set("disablePeekInSpectatorMode", disablePeekInSpectatorMode);
+                file.save();
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     public static Snapshot createSnapshot() {
@@ -213,13 +250,36 @@ public final class ServerConfig {
 
     public static boolean reloadFromDisk() {
         Path configPath = getPersistentConfigPath();
+        if (configPath == null) {
+            return false;
+        }
         try {
             Files.createDirectories(configPath.getParent());
-            try (CommentedFileConfig file = CommentedFileConfig.builder(configPath).sync().autosave().build()) {
-                file.load();
-                SPEC.setConfig(file);
-                bake();
-                file.save();
+            try (CommentedFileConfig file = CommentedFileConfig.builder(configPath).sync().build()) {
+                if (Files.exists(configPath)) {
+                    file.load();
+                }
+                playerLateralOffset = readDouble(file, "playerLateralOffset", playerLateralOffset, 0.0, 3.0);
+                crouchOffsetMultiplier = readDouble(file, "crouchOffsetMultiplier", crouchOffsetMultiplier, 0.0, 1.5);
+                proneOffsetMultiplier = readDouble(file, "proneOffsetMultiplier", proneOffsetMultiplier, 0.0, 1.5);
+                peekDurationSeconds = readDouble(file, "peekDurationSeconds", peekDurationSeconds, 0.0, 5.0);
+                peekIntervalSeconds = readDouble(file, "peekIntervalSeconds", peekIntervalSeconds, 0.0, 5.0);
+                bypassCooldownOnDirectionSwitch = readBool(file, "bypassCooldownOnDirectionSwitch", bypassCooldownOnDirectionSwitch);
+                keyPeekEnabled = readBool(file, "keyPeekEnabled", keyPeekEnabled);
+                betterPeekModelEnabled = readBool(file, "betterPeekModelEnabled", betterPeekModelEnabled);
+                preciseHeadHitboxEnabled = readBool(file, "preciseHeadHitboxEnabled", preciseHeadHitboxEnabled);
+                allowPeekWhenProne = readBool(file, "allowPeekWhenProne", allowPeekWhenProne);
+                allowPeekWhenSwimming = readBool(file, "allowPeekWhenSwimming", allowPeekWhenSwimming);
+                sprintPeekBehavior = PeekRestrictions.SprintPeekBehavior.fromId(
+                    readString(file, "sprintPeekBehavior", sprintPeekBehavior.id)
+                );
+                parcoolActionBehavior = ParCoolCompat.ParCoolActionBehavior.fromId(
+                    readString(file, "parcoolActionBehavior", parcoolActionBehavior.id)
+                );
+                allowPeekWhenAirborne = readBool(file, "allowPeekWhenAirborne", allowPeekWhenAirborne);
+                allowPeekWhenMounted = readBool(file, "allowPeekWhenMounted", allowPeekWhenMounted);
+                allowPeekWhenFlying = readBool(file, "allowPeekWhenFlying", allowPeekWhenFlying);
+                disablePeekInSpectatorMode = readBool(file, "disablePeekInSpectatorMode", disablePeekInSpectatorMode);
             }
             return true;
         } catch (Exception ignored) {
@@ -227,8 +287,28 @@ public final class ServerConfig {
         }
     }
 
+    private static double readDouble(CommentedFileConfig file, String key, double fallback, double min, double max) {
+        Object raw = file.get(key);
+        double value = raw instanceof Number num ? num.doubleValue() : fallback;
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static boolean readBool(CommentedFileConfig file, String key, boolean fallback) {
+        Object raw = file.get(key);
+        return raw instanceof Boolean b ? b : fallback;
+    }
+
+    private static String readString(CommentedFileConfig file, String key, String fallback) {
+        Object raw = file.get(key);
+        return raw instanceof String s ? s : fallback;
+    }
+
     private static Path getPersistentConfigPath() {
-        return FMLPaths.CONFIGDIR.get().resolve("gd656peek-server.toml");
+        try {
+            return FMLPaths.CONFIGDIR.get().resolve("gd656peek-server.toml");
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static void migrateLegacyServerConfig(MinecraftServer server) {
