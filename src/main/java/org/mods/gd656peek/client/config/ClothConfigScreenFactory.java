@@ -174,6 +174,45 @@ public final class ClothConfigScreenFactory {
         );
 
         camCat.addEntry(
+            entry.startBooleanToggle(Component.translatable("gd656peek.config.thirdPersonCameraRollEnabled"), Config.thirdPersonCameraRollEnabled)
+                .setDefaultValue(false)
+                .setTooltip(Component.translatable("gd656peek.config.thirdPersonCameraRollEnabled.tooltip"))
+                .setSaveConsumer(v -> Config.thirdPersonCameraRollEnabled = v)
+                .build()
+        );
+
+        camCat.addEntry(
+            entry.startBooleanToggle(Component.translatable("gd656peek.config.shoulderSurfingSyncEnabled"), Config.shoulderSurfingSyncEnabled)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("gd656peek.config.shoulderSurfingSyncEnabled.tooltip"))
+                .setSaveConsumer(v -> Config.shoulderSurfingSyncEnabled = v)
+                .build()
+        );
+
+        camCat.addEntry(
+            entry.startDoubleField(Component.translatable("gd656peek.config.shoulderSurfingExtraOffset"), Config.shoulderSurfingExtraOffset)
+                .setDefaultValue(0.45)
+                .setMin(0.0)
+                .setMax(1.5)
+                .setTooltip(Component.translatable("gd656peek.config.shoulderSurfingExtraOffset.tooltip"))
+                .setSaveConsumer(v -> Config.shoulderSurfingExtraOffset = v)
+                .build()
+        );
+
+        camCat.addEntry(
+            entry.startEnumSelector(
+                    Component.translatable("gd656peek.config.shoulderSurfingReturnMode"),
+                    Config.ShoulderSurfingReturnMode.class,
+                    Config.shoulderSurfingReturnMode
+                )
+                .setDefaultValue(Config.ShoulderSurfingReturnMode.KEEP_SWAPPED_SHOULDER)
+                .setEnumNameProvider(v -> Component.translatable("gd656peek.enum.shoulder_return." + ((Config.ShoulderSurfingReturnMode) v).id))
+                .setTooltip(Component.translatable("gd656peek.config.shoulderSurfingReturnMode.tooltip"))
+                .setSaveConsumer(v -> Config.shoulderSurfingReturnMode = v)
+                .build()
+        );
+
+        camCat.addEntry(
             entry.startDoubleField(Component.translatable("gd656peek.config.adsRollMultiplier"), Config.adsRollMultiplier)
                 .setDefaultValue(0.85)
                 .setMin(0.2)

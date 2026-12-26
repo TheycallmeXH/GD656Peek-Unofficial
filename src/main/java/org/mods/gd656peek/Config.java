@@ -69,8 +69,24 @@ public final class Config {
         .comment("第一人称最大侧头角度（度）")
         .defineInRange("leanAngle", 15.0, 0.0, 30.0);
     public static final DoubleValue THIRD_PERSON_LEAN_ANGLE_CONFIG = BUILDER
-        .comment("第三人称 / 越肩视角最大侧头角度（度）")
+        .comment("第三人称角色模型侧倾角度（度；默认仅模型侧倾不歪镜头）")
         .defineInRange("thirdPersonLeanAngle", 15.0, 0.0, 30.0);
+    public static final BooleanValue THIRD_PERSON_CAMERA_ROLL_ENABLED_CONFIG = BUILDER
+        .comment("第三人称模式下是否倾斜摄像机视角（默认关闭，仅模型歪头、视角保持水平）")
+        .define("thirdPersonCameraRollEnabled", false);
+    public static final BooleanValue SHOULDER_SURFING_SYNC_ENABLED_CONFIG = BUILDER
+        .comment("是否与 Shoulder Surfing 越肩视角联动（左探头切左肩、右探头切右肩，PUBG 越肩风格）")
+        .define("shoulderSurfingSyncEnabled", true);
+    public static final DoubleValue SHOULDER_SURFING_EXTRA_OFFSET_CONFIG = BUILDER
+        .comment("Shoulder Surfing 越肩探头额外视角外移补偿（格，探头时向外多探出一点视野）")
+        .defineInRange("shoulderSurfingExtraOffset", 0.45, 0.0, 1.5);
+    public static final ConfigValue<String> SHOULDER_SURFING_RETURN_MODE_CONFIG = BUILDER
+        .comment("Shoulder Surfing 松开探头后的肩位策略：keep_swapped（PUBG 风格保持新肩位仅收回外移）/ return_original（松开自动切回原肩位）")
+        .define(
+            "shoulderSurfingReturnMode",
+            ShoulderSurfingReturnMode.KEEP_SWAPPED_SHOULDER.id,
+            v -> v instanceof String s && ShoulderSurfingReturnMode.isValid(s)
+        );
     public static final DoubleValue ADS_ROLL_MULTIPLIER_CONFIG = BUILDER
         .comment("TaCZ 开镜状态镜头滚转倍率（按开镜进度连续插值）")
         .defineInRange("adsRollMultiplier", 0.85, 0.2, 1.5);
@@ -173,6 +189,10 @@ public final class Config {
 
     public static double leanAngle = 15.0;
     public static double thirdPersonLeanAngle = 15.0;
+    public static boolean thirdPersonCameraRollEnabled = false;
+    public static boolean shoulderSurfingSyncEnabled = true;
+    public static double shoulderSurfingExtraOffset = 0.45;
+    public static ShoulderSurfingReturnMode shoulderSurfingReturnMode = ShoulderSurfingReturnMode.KEEP_SWAPPED_SHOULDER;
     public static double adsRollMultiplier = 0.85;
     public static double crouchRollMultiplier = 0.90;
     public static double proneRollMultiplier = 0.70;
@@ -231,6 +251,10 @@ public final class Config {
 
         leanAngle = LEAN_ANGLE_CONFIG.get();
         thirdPersonLeanAngle = THIRD_PERSON_LEAN_ANGLE_CONFIG.get();
+        thirdPersonCameraRollEnabled = THIRD_PERSON_CAMERA_ROLL_ENABLED_CONFIG.get();
+        shoulderSurfingSyncEnabled = SHOULDER_SURFING_SYNC_ENABLED_CONFIG.get();
+        shoulderSurfingExtraOffset = SHOULDER_SURFING_EXTRA_OFFSET_CONFIG.get();
+        shoulderSurfingReturnMode = ShoulderSurfingReturnMode.fromId(SHOULDER_SURFING_RETURN_MODE_CONFIG.get());
         adsRollMultiplier = ADS_ROLL_MULTIPLIER_CONFIG.get();
         crouchRollMultiplier = CROUCH_ROLL_MULTIPLIER_CONFIG.get();
         proneRollMultiplier = PRONE_ROLL_MULTIPLIER_CONFIG.get();
@@ -276,6 +300,10 @@ public final class Config {
 
                 LEAN_ANGLE_CONFIG.set(leanAngle);
                 THIRD_PERSON_LEAN_ANGLE_CONFIG.set(thirdPersonLeanAngle);
+                THIRD_PERSON_CAMERA_ROLL_ENABLED_CONFIG.set(thirdPersonCameraRollEnabled);
+                SHOULDER_SURFING_SYNC_ENABLED_CONFIG.set(shoulderSurfingSyncEnabled);
+                SHOULDER_SURFING_EXTRA_OFFSET_CONFIG.set(shoulderSurfingExtraOffset);
+                SHOULDER_SURFING_RETURN_MODE_CONFIG.set(shoulderSurfingReturnMode.id);
                 ADS_ROLL_MULTIPLIER_CONFIG.set(adsRollMultiplier);
                 CROUCH_ROLL_MULTIPLIER_CONFIG.set(crouchRollMultiplier);
                 PRONE_ROLL_MULTIPLIER_CONFIG.set(proneRollMultiplier);
@@ -334,6 +362,10 @@ public final class Config {
 
                 file.set("leanAngle", leanAngle);
                 file.set("thirdPersonLeanAngle", thirdPersonLeanAngle);
+                file.set("thirdPersonCameraRollEnabled", thirdPersonCameraRollEnabled);
+                file.set("shoulderSurfingSyncEnabled", shoulderSurfingSyncEnabled);
+                file.set("shoulderSurfingExtraOffset", shoulderSurfingExtraOffset);
+                file.set("shoulderSurfingReturnMode", shoulderSurfingReturnMode.id);
                 file.set("adsRollMultiplier", adsRollMultiplier);
                 file.set("crouchRollMultiplier", crouchRollMultiplier);
                 file.set("proneRollMultiplier", proneRollMultiplier);
@@ -417,6 +449,12 @@ public final class Config {
 
                 leanAngle = readDouble(file, "leanAngle", leanAngle, 0.0, 30.0);
                 thirdPersonLeanAngle = readDouble(file, "thirdPersonLeanAngle", thirdPersonLeanAngle, 0.0, 30.0);
+                thirdPersonCameraRollEnabled = readBool(file, "thirdPersonCameraRollEnabled", thirdPersonCameraRollEnabled);
+                shoulderSurfingSyncEnabled = readBool(file, "shoulderSurfingSyncEnabled", shoulderSurfingSyncEnabled);
+                shoulderSurfingExtraOffset = readDouble(file, "shoulderSurfingExtraOffset", shoulderSurfingExtraOffset, 0.0, 1.5);
+                shoulderSurfingReturnMode = ShoulderSurfingReturnMode.fromId(
+                    readString(file, "shoulderSurfingReturnMode", shoulderSurfingReturnMode.id)
+                );
                 adsRollMultiplier = readDouble(file, "adsRollMultiplier", adsRollMultiplier, 0.2, 1.5);
                 crouchRollMultiplier = readDouble(file, "crouchRollMultiplier", crouchRollMultiplier, 0.2, 1.5);
                 proneRollMultiplier = readDouble(file, "proneRollMultiplier", proneRollMultiplier, 0.2, 1.5);
@@ -533,6 +571,40 @@ public final class Config {
             }
             String normalized = id.toLowerCase(Locale.ROOT);
             for (HoldOverlapPriority value : values()) {
+                if (value.id.equals(normalized)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    public enum ShoulderSurfingReturnMode {
+        KEEP_SWAPPED_SHOULDER("keep_swapped"),
+        RETURN_TO_ORIGINAL_SHOULDER("return_original");
+
+        public final String id;
+
+        ShoulderSurfingReturnMode(String id) {
+            this.id = id;
+        }
+
+        public static ShoulderSurfingReturnMode fromId(String id) {
+            String normalized = id == null ? KEEP_SWAPPED_SHOULDER.id : id.toLowerCase(Locale.ROOT);
+            for (ShoulderSurfingReturnMode value : values()) {
+                if (value.id.equals(normalized)) {
+                    return value;
+                }
+            }
+            return KEEP_SWAPPED_SHOULDER;
+        }
+
+        public static boolean isValid(String id) {
+            if (id == null) {
+                return false;
+            }
+            String normalized = id.toLowerCase(Locale.ROOT);
+            for (ShoulderSurfingReturnMode value : values()) {
                 if (value.id.equals(normalized)) {
                     return true;
                 }

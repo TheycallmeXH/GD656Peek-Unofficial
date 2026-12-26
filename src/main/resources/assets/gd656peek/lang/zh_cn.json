@@ -46,6 +46,9 @@
   "gd656peek.enum.wall_safe.camera_relative": "跟随朝向平滑侧移（防贴墙反推）",
   "gd656peek.enum.wall_safe.legacy": "原版兼容模式",
 
+  "gd656peek.enum.shoulder_return.keep_swapped": "PUBG 风格（保持新肩位，仅收回外移）",
+  "gd656peek.enum.shoulder_return.return_original": "临时切肩（松开自动切回原肩位）",
+
   "gd656peek.enum.sprint.allow": "允许疾跑时直接歪头",
   "gd656peek.enum.sprint.cancel_sprint": "歪头自动退出疾跑（推荐）",
   "gd656peek.enum.sprint.block_peek": "疾跑期间禁用歪头",
@@ -77,8 +80,16 @@
 
   "gd656peek.config.leanAngle": "第一人称最大侧头角度（°）",
   "gd656peek.config.leanAngle.tooltip": "第一人称视角下的精确最大滚转角度。",
-  "gd656peek.config.thirdPersonLeanAngle": "第三人称 / 越肩视角角度（°）",
-  "gd656peek.config.thirdPersonLeanAngle.tooltip": "第三人称与 ShoulderSurfing 越肩视角下的镜头及角色倾斜角度。",
+  "gd656peek.config.thirdPersonLeanAngle": "第三人称角色模型侧倾角度（°）",
+  "gd656peek.config.thirdPersonLeanAngle.tooltip": "第三人称下玩家人物模型的侧倾角度（默认仅模型侧倾、镜头不歪斜）。",
+  "gd656peek.config.thirdPersonCameraRollEnabled": "第三人称视角歪斜（滚转）",
+  "gd656peek.config.thirdPersonCameraRollEnabled.tooltip": "默认关闭：第三人称与越肩视角保持水平不歪斜，更接近 PUBG 等第三人称战术射击体验。",
+  "gd656peek.config.shoulderSurfingSyncEnabled": "Shoulder Surfing 越肩联动（PUBG 切肩）",
+  "gd656peek.config.shoulderSurfingSyncEnabled.tooltip": "开启后：在 Shoulder Surfing 越肩视角下右侧头自动切右肩、左侧头自动切左肩，并叠加外移补偿。",
+  "gd656peek.config.shoulderSurfingExtraOffset": "越肩探头额外外移补偿（格）",
+  "gd656peek.config.shoulderSurfingExtraOffset.tooltip": "越肩探头时在切肩基础上进一步向外侧移出的视野补偿距离（自动受 Shoulder Surfing 防穿墙保护）。",
+  "gd656peek.config.shoulderSurfingReturnMode": "越肩探头松开回位模式",
+  "gd656peek.config.shoulderSurfingReturnMode.tooltip": "选择松开 Q/E 后是像 PUBG 一样保留在新肩位（仅收回额外外移），还是自动切回探头前的原肩位。",
   "gd656peek.config.adsRollMultiplier": "TaCZ 开镜滚转倍率",
   "gd656peek.config.adsRollMultiplier.tooltip": "TaCZ 开镜时按开镜进度连续插值缩放滚转幅度（如 0.85 让高倍镜瞄准更稳）。",
   "gd656peek.config.crouchRollMultiplier": "潜行滚转倍率",

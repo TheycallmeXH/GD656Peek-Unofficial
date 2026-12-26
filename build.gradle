@@ -76,6 +76,13 @@ repositories {
         url = 'https://maven.kosmx.dev/'
     }
     maven {
+        name = 'Modrinth Maven'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup 'maven.modrinth'
+        }
+    }
+    maven {
         name = 'Curse Maven'
         url = 'https://www.cursemaven.com'
         content {
@@ -104,6 +111,13 @@ dependencies {
         compileOnly fg.deobf("local:player-animation-lib-forge:1.0.2-rc1+1.20")
     } else {
         compileOnly fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
+    }
+
+    def localShoulderSurfingJar = file("libs/ShoulderSurfing-Forge-1.20.1-5.4.0.jar")
+    if (localShoulderSurfingJar.exists()) {
+        compileOnly fg.deobf("local:ShoulderSurfing-Forge-1.20.1:5.4.0")
+    } else {
+        compileOnly fg.deobf("maven.modrinth:shoulder-surfing-reloaded:1.20.1-5.4.0+forge")
     }
 
     compileOnly fg.deobf("me.shedaniel.cloth:cloth-config-forge:11.1.136")

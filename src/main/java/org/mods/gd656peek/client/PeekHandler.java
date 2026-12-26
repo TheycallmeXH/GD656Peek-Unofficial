@@ -215,6 +215,17 @@ public final class PeekHandler {
         }
 
         applyEffectiveTargetState(player, desiredDirection, automatic, decision, lastPosture);
+
+        // PUBG-style ShoulderSurfing shoulder auto-swap when peeking left/right in 3rd-person
+        if (Config.shoulderSurfingSyncEnabled
+            && Config.shoulderSurfingReturnMode == Config.ShoulderSurfingReturnMode.KEEP_SWAPPED_SHOULDER
+            && targetDirection != 0
+            && ExternalModCompat.isShoulderSurfingThirdPerson()) {
+            double currentOffsetX = ExternalModCompat.getShoulderSurfingOffsetX();
+            if (ExternalModCompat.shouldSwapShoulder(currentOffsetX, targetDirection)) {
+                ExternalModCompat.swapShoulderSurfingShoulder();
+            }
+        }
     }
 
     private static void applyEffectiveTargetState(
@@ -564,6 +575,12 @@ public final class PeekHandler {
         return VISUAL_FACTOR_CHANNEL.step(targetLeanFactor, dt, params);
     }
 
+    public static float getVisualLeanFactor() {
+        return Config.frameRateIndependentVisual
+            ? VISUAL_FACTOR_CHANNEL.value()
+            : TICK_FACTOR_CHANNEL.value();
+    }
+
     public static double getCameraArcDrop(float partialTick) {
         if (Config.cameraArcDropAmount <= 1.0E-4) {
             return 0.0;
@@ -601,6 +618,9 @@ public final class PeekHandler {
                 : 1.0F;
             rollDeg = visualFactor * (float) Config.leanAngle * postureMult * adsMult * tiltGunMult;
         } else {
+            if (!Config.thirdPersonCameraRollEnabled) {
+                return;
+            }
             rollDeg = visualFactor * (float) Config.thirdPersonLeanAngle * postureMult;
         }
 

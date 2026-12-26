@@ -49,7 +49,7 @@
   - **TaCZ Tweaks**：兼容同步滑铲拦截、手动斜握枪（`TiltGun`）滚转柔化、以及 `EntityUtil` Mixin 零冲突透传；
   - **TaCZ Additions**：兼容贴墙收枪（`GunTuck`）与自由瞄准（`FreeAim`）增量滚转；
   - **TaCZ First-to-Third / TaCZ: Labs / Z-Tweaks**：第三人称持枪模型同步倾斜、ADS 准星对齐、打开改装台/背包等 GUI 自动回正避让。
-- **视角与飞行模组兼容**：修复原版第三人称滚转弧度 bug，原生兼容 **Shoulder Surfing Reloaded** 越肩视角、`CameraOverhaul` 增量滚转、`FirstBody` 第一人称防穿模、`Do A Barrel Roll` 鞘翅与 **Gliders** 滑翔伞自动避让。
+- **视角与飞行模组兼容**：第三人称默认保持水平不歪镜头（仅角色模型侧倾，可选开关滚转），通过官方 `IShoulderSurfingPlugin` 深度联动 **Shoulder Surfing Reloaded**（右侧头自动切右肩、左侧头自动切左肩，支持 PUBG 风格保持新肩位 / 临时切肩双模式 + 可调额外视角外移补偿并受 Shoulder Surfing 防穿墙保护）；同时兼容 `CameraOverhaul` 增量滚转、`FirstBody` 第一人称防穿模、`Do A Barrel Roll` 鞘翅与 **Gliders** 滑翔伞自动避让。
 
 ### 4. Cloth Config 4 页签可视化配置界面
 - 可选软依赖 **Cloth Config**（未安装也不崩溃）：支持 Mods 列表「配置」按钮与可绑定快捷键打开，包含「手感与平滑度 / 视角与操控 / 自动探头与联动 / 姿态权限与服务端规则」4 个完整中英双语页签，单人存档保存即刻热生效。
@@ -66,7 +66,7 @@ An enhanced unofficial fork of **[GD656Peek](https://modrinth.com/mod/gd656peek)
 - **Prone vs. Swim Split & Multi-Mod Compatibility (Zero Hard Deps, Dedicated-Server Safe)**:
   - Separate land prone (`TaCZ` crawl / `ParCool` Crawl / 1-block crawl with grounded hitbox & prone skeleton) from water swimming.
   - Deep **ParCool** integration (`Crawl` / `FastRun` / auto-pause & animation yielding on `Slide`, `Roll`, `WallRun`, `Dodge`, `ClingToCliff`, `Vault`, etc.).
-  - **TaCZ & Addons**: 3-part hitbox (legs + non-headshot torso OBB + headshot head OBB), continuous ADS roll scaling, `TaCZ Tweaks` (`SyncedSlide` & `TiltGun`), `TaCZ Additions` (`GunTuck` & `FreeAim`), `ShoulderSurfing`, `CameraOverhaul`, `FirstBody`, `Do A Barrel Roll`, and `Gliders`.
+  - **TaCZ & Addons**: 3-part hitbox (legs + non-headshot torso OBB + headshot head OBB), continuous ADS roll scaling, `TaCZ Tweaks` (`SyncedSlide` & `TiltGun`), `TaCZ Additions` (`GunTuck` & `FreeAim`), **PUBG-style `ShoulderSurfing` integration** (horizon-level 3rd-person camera by default, auto left/right shoulder swap + wall-safe outward camera offset compensation), `CameraOverhaul`, `FirstBody`, `Do A Barrel Roll`, and `Gliders`.
 - **Cloth Config 4-Tab UI**: Optional in-game GUI with live singleplayer hot-reload and full `zh_cn` / `en_us` localization.
 
 ---

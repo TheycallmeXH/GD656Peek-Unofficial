@@ -46,6 +46,9 @@
   "gd656peek.enum.wall_safe.camera_relative": "Camera Relative (Wall-Safe)",
   "gd656peek.enum.wall_safe.legacy": "Legacy",
 
+  "gd656peek.enum.shoulder_return.keep_swapped": "PUBG Style (Keep New Shoulder, Retract Extra Shift)",
+  "gd656peek.enum.shoulder_return.return_original": "Temporary Swap (Return to Original Shoulder)",
+
   "gd656peek.enum.sprint.allow": "Allow Peek While Sprinting",
   "gd656peek.enum.sprint.cancel_sprint": "Cancel Sprint on Peek (Recommended)",
   "gd656peek.enum.sprint.block_peek": "Block Peek While Sprinting",
@@ -77,8 +80,16 @@
 
   "gd656peek.config.leanAngle": "First-Person Max Lean Angle (°)",
   "gd656peek.config.leanAngle.tooltip": "Exact maximum roll angle in first-person view.",
-  "gd656peek.config.thirdPersonLeanAngle": "Third-Person / ShoulderSurfing Angle (°)",
-  "gd656peek.config.thirdPersonLeanAngle.tooltip": "Roll and model lean angle in third-person and Shoulder Surfing views.",
+  "gd656peek.config.thirdPersonLeanAngle": "Third-Person Character Lean Angle (°)",
+  "gd656peek.config.thirdPersonLeanAngle.tooltip": "Player character model lean angle in third-person view (camera stays level by default).",
+  "gd656peek.config.thirdPersonCameraRollEnabled": "Third-Person Camera Roll",
+  "gd656peek.config.thirdPersonCameraRollEnabled.tooltip": "Disabled by default so third-person & Shoulder Surfing cameras remain horizon-level like PUBG.",
+  "gd656peek.config.shoulderSurfingSyncEnabled": "Shoulder Surfing Sync (PUBG Shoulder Peek)",
+  "gd656peek.config.shoulderSurfingSyncEnabled.tooltip": "Right peek switches to right shoulder and left peek switches to left shoulder with smooth outward offset.",
+  "gd656peek.config.shoulderSurfingExtraOffset": "Shoulder Peek Outward Offset (blocks)",
+  "gd656peek.config.shoulderSurfingExtraOffset.tooltip": "Extra lateral camera shift while peeking in Shoulder Surfing (protected by ShoulderSurfing wall collision).",
+  "gd656peek.config.shoulderSurfingReturnMode": "Shoulder Peek Release Mode",
+  "gd656peek.config.shoulderSurfingReturnMode.tooltip": "Choose whether releasing Q/E keeps the newly swapped shoulder (PUBG style) or returns to the previous shoulder.",
   "gd656peek.config.adsRollMultiplier": "TaCZ ADS Roll Multiplier",
   "gd656peek.config.adsRollMultiplier.tooltip": "Smoothly interpolated roll scale based on TaCZ aiming progress.",
   "gd656peek.config.crouchRollMultiplier": "Crouch Roll Multiplier",
