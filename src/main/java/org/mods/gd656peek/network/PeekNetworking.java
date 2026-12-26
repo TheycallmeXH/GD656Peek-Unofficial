@@ -19,7 +19,7 @@ import org.mods.gd656peek.compat.parcool.ParCoolCompat;
 import org.mods.gd656peek.server.PeekServerRuntime;
 
 public final class PeekNetworking {
-    private static final String PROTOCOL = "7";
+    private static final String PROTOCOL = "8";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation("gd656peek", "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals
     );
@@ -187,6 +187,7 @@ public final class PeekNetworking {
 
         private static ServerConfigPacket decode(FriendlyByteBuf buffer) {
             float lateralOffset = buffer.readFloat();
+            boolean keepFeetStationary = buffer.readBoolean();
             float crouchMult = buffer.readFloat();
             float proneMult = buffer.readFloat();
             float duration = buffer.readFloat();
@@ -211,6 +212,7 @@ public final class PeekNetworking {
             return new ServerConfigPacket(
                 new ServerConfig.Snapshot(
                     lateralOffset,
+                    keepFeetStationary,
                     crouchMult,
                     proneMult,
                     duration,
@@ -233,6 +235,7 @@ public final class PeekNetworking {
 
         private void encode(FriendlyByteBuf buffer) {
             buffer.writeFloat(this.snapshot.playerLateralOffset);
+            buffer.writeBoolean(this.snapshot.keepFeetStationary);
             buffer.writeFloat(this.snapshot.crouchOffsetMultiplier);
             buffer.writeFloat(this.snapshot.proneOffsetMultiplier);
             buffer.writeFloat(this.snapshot.peekDurationSeconds);

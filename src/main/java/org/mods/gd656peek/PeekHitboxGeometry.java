@@ -46,8 +46,10 @@ public final class PeekHitboxGeometry {
 
         double torsoHalfUp = crouching ? 0.26 : 0.33;
         double torsoCenterUp = crouching ? 0.34 : 0.42;
+        double torsoOffsetScale = ServerConfig.keepFeetStationary ? 0.55 : 0.18;
+        double headOffsetScale = ServerConfig.keepFeetStationary ? 0.95 : 0.24;
         Vec3 torsoCenter = waist
-            .add(right.scale(lateralOffset * 0.18))
+            .add(right.scale(lateralOffset * torsoOffsetScale))
             .add(axisUp.scale(torsoCenterUp))
             .add(forward.scale(normalizedOffset * 0.03));
         OrientedBox torso = new OrientedBox(
@@ -56,7 +58,7 @@ public final class PeekHitboxGeometry {
 
         double headCenterUp = crouching ? 0.78 : 0.94;
         Vec3 headCenter = waist
-            .add(right.scale(lateralOffset * 0.24))
+            .add(right.scale(lateralOffset * headOffsetScale))
             .add(axisUp.scale(headCenterUp))
             .add(forward.scale(normalizedOffset * 0.04));
         OrientedBox head = new OrientedBox(
@@ -87,8 +89,10 @@ public final class PeekHitboxGeometry {
         float torsoRoll = angleRad * 0.65F;
         Vec3 torsoAxisRight = rotateRightAroundForward(right, torsoRoll).normalize();
         Vec3 torsoAxisUp = rotateUpAroundForward(right, torsoRoll).normalize();
+        double proneTorsoScale = ServerConfig.keepFeetStationary ? 0.55 : 0.22;
+        double proneHeadScale = ServerConfig.keepFeetStationary ? 0.95 : 0.35;
         Vec3 torsoCenter = new Vec3(pos.x, pos.y + 0.26, pos.z)
-            .add(right.scale(lateralOffset * 0.22))
+            .add(right.scale(lateralOffset * proneTorsoScale))
             .add(forward.scale(0.05));
         OrientedBox torso = new OrientedBox(
             torsoCenter, torsoAxisRight, torsoAxisUp, forward, 0.28, 0.20, 0.32
@@ -98,7 +102,7 @@ public final class PeekHitboxGeometry {
         Vec3 headAxisUp = rotateUpAroundForward(right, angleRad).normalize();
         Vec3 headCenter = new Vec3(pos.x, pos.y + 0.32, pos.z)
             .add(forward.scale(0.48))
-            .add(right.scale(lateralOffset * 0.35 + Mth.sin(angleRad) * 0.12));
+            .add(right.scale(lateralOffset * proneHeadScale + Mth.sin(angleRad) * 0.12));
         OrientedBox head = new OrientedBox(
             headCenter, headAxisRight, headAxisUp, forward, 0.22, 0.22, 0.22
         );

@@ -23,7 +23,7 @@ public abstract class CameraMixin {
     protected abstract void setPosition(double x, double y, double z);
 
     @Inject(method = "setup", at = @At("TAIL"))
-    private void gd656peek$applyArcDrop(
+    private void gd656peek$applyFirstPersonPeekCameraOffset(
         BlockGetter level,
         Entity entity,
         boolean detached,
@@ -34,10 +34,10 @@ public abstract class CameraMixin {
         if (this.detached || detached) {
             return;
         }
-        double drop = PeekHandler.getCameraArcDrop(partialTick);
-        if (drop > 1.0E-4) {
-            Vec3 pos = this.getPosition();
-            this.setPosition(pos.x, pos.y - drop, pos.z);
+        Vec3 pos = this.getPosition();
+        Vec3 shift = PeekHandler.computeFirstPersonCameraShift(level, entity, pos, partialTick);
+        if (shift.lengthSqr() > 1.0E-8) {
+            this.setPosition(pos.x + shift.x, pos.y + shift.y, pos.z + shift.z);
         }
     }
 }

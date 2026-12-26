@@ -53,10 +53,10 @@ public final class Config {
         .defineInRange("curveExponent", 1.0, 0.50, 2.00);
     public static final DoubleValue CURVE_OVERSHOOT_STRENGTH_CONFIG = BUILDER
         .comment("过冲回弹强度（0.0~2.0；控制 ease_out_back 与 spring_overshoot 的回弹幅度）")
-        .defineInRange("curveOvershootStrength", 0.75, 0.0, 2.0);
+        .defineInRange("curveOvershootStrength", 0.85, 0.0, 2.0);
     public static final DoubleValue SPRING_DAMPING_RATIO_CONFIG = BUILDER
-        .comment("弹簧阻尼比（0.45~1.50，越小微回弹越明显，仅 spring_overshoot 模式生效）")
-        .defineInRange("springDampingRatio", 0.95, 0.45, 1.50);
+        .comment("弹簧阻尼比（0.30~1.50，越小微回弹越明显，默认 0.58 具有清晰战术回弹感）")
+        .defineInRange("springDampingRatio", 0.58, 0.30, 1.50);
     public static final DoubleValue VELOCITY_CARRY_OVER_CONFIG = BUILDER
         .comment("连续 Q<->E 惯性速度保留系数（0.0~1.0）")
         .defineInRange("velocityCarryOver", 0.85, 0.0, 1.0);
@@ -162,7 +162,7 @@ public final class Config {
         .define("autoPeekAllowProne", false);
     public static final DoubleValue AUTO_PEEK_DETECT_DISTANCE_CONFIG = BUILDER
         .comment("自动侧头前方掩体探测距离（格）")
-        .defineInRange("autoPeekDetectDistance", 0.72, 0.4, 1.5);
+        .defineInRange("autoPeekDetectDistance", 1.15, 0.4, 2.5);
     public static final IntValue AUTO_PEEK_CONFIRM_MS_CONFIG = BUILDER
         .comment("自动侧头掩体确认延迟（毫秒）")
         .defineInRange("autoPeekConfirmMs", 80, 0, 400);
@@ -182,8 +182,8 @@ public final class Config {
     public static double peekOutDurationSeconds = 0.15;
     public static double peekSwitchDurationMultiplier = 0.85;
     public static double curveExponent = 1.0;
-    public static double curveOvershootStrength = 0.75;
-    public static double springDampingRatio = 0.95;
+    public static double curveOvershootStrength = 0.85;
+    public static double springDampingRatio = 0.58;
     public static double velocityCarryOver = 0.85;
     public static boolean frameRateIndependentVisual = true;
 
@@ -215,7 +215,7 @@ public final class Config {
     public static boolean autoPeekAllowCrouch = true;
     public static boolean autoPeekAllowStanding = false;
     public static boolean autoPeekAllowProne = false;
-    public static double autoPeekDetectDistance = 0.72;
+    public static double autoPeekDetectDistance = 1.15;
     public static int autoPeekConfirmMs = 80;
     public static int autoPeekReleaseMs = 200;
     public static boolean suppressAutoPeekWhenGunTucked = false;
@@ -443,7 +443,7 @@ public final class Config {
                 peekSwitchDurationMultiplier = readDouble(file, "peekSwitchDurationMultiplier", peekSwitchDurationMultiplier, 0.40, 2.00);
                 curveExponent = readDouble(file, "curveExponent", curveExponent, 0.50, 2.00);
                 curveOvershootStrength = readDouble(file, "curveOvershootStrength", curveOvershootStrength, 0.0, 2.0);
-                springDampingRatio = readDouble(file, "springDampingRatio", springDampingRatio, 0.45, 1.50);
+                springDampingRatio = readDouble(file, "springDampingRatio", springDampingRatio, 0.30, 1.50);
                 velocityCarryOver = readDouble(file, "velocityCarryOver", velocityCarryOver, 0.0, 1.0);
                 frameRateIndependentVisual = readBool(file, "frameRateIndependentVisual", frameRateIndependentVisual);
 
@@ -477,7 +477,7 @@ public final class Config {
                 autoPeekAllowCrouch = readBool(file, "autoPeekAllowCrouch", autoPeekAllowCrouch);
                 autoPeekAllowStanding = readBool(file, "autoPeekAllowStanding", autoPeekAllowStanding);
                 autoPeekAllowProne = readBool(file, "autoPeekAllowProne", autoPeekAllowProne);
-                autoPeekDetectDistance = readDouble(file, "autoPeekDetectDistance", autoPeekDetectDistance, 0.4, 1.5);
+                autoPeekDetectDistance = readDouble(file, "autoPeekDetectDistance", autoPeekDetectDistance, 0.4, 2.5);
                 autoPeekConfirmMs = readInt(file, "autoPeekConfirmMs", autoPeekConfirmMs, 0, 400);
                 autoPeekReleaseMs = readInt(file, "autoPeekReleaseMs", autoPeekReleaseMs, 0, 600);
                 suppressAutoPeekWhenGunTucked = readBool(file, "suppressAutoPeekWhenGunTucked", suppressAutoPeekWhenGunTucked);

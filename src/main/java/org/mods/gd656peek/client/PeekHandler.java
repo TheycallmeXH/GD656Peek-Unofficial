@@ -1,11 +1,13 @@
 package org.mods.gd656peek.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -13,8 +15,10 @@ import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ClipContext.Block;
 import net.minecraft.world.level.ClipContext.Fluid;
@@ -29,6 +33,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent.Stage;
 import net.minecraftforge.client.event.RenderPlayerEvent.Pre;
 import net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles;
+import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.event.TickEvent.ClientTickEvent;
 import net.minecraftforge.event.TickEvent.Phase;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -54,8 +59,9 @@ import org.mods.gd656peek.network.PeekNetworking;
 )
 public final class PeekHandler {
     private static final float TICK_DURATION_SECONDS = 0.05F;
-    private static final double AUTO_PEEK_SHOULDER_OFFSET = 0.24;
-    private static final double AUTO_PEEK_MIN_FACE_ALIGNMENT = 0.72;
+    private static final double AUTO_PEEK_SHOULDER_OFFSET = 0.42;
+    private static final double AUTO_PEEK_MIN_FACE_ALIGNMENT = 0.45;
+    private static final double CAMERA_WALL_NEAR_MARGIN = 0.18;
     private static final int[][] OBB_EDGE_INDICES = new int[][]{
         {0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}
     };
@@ -69,9 +75,10 @@ public final class PeekHandler {
     private static float prevTickFactor = 0.0F;
     private static float prevTickOffset = 0.0F;
 
-    // Frame-rate-independent visual dynamics (camera roll + arc drop)
+    // Frame-rate-independent visual dynamics (camera roll + horizontal offset + arc drop)
     private static final PeekDynamics.Channel VISUAL_FACTOR_CHANNEL = new PeekDynamics.Channel();
     private static long lastFrameNanos = 0L;
+    private static long lastStepStampNanos = 0L;
 
     // Target state
     private static int targetDirection = 0;
@@ -159,7 +166,14 @@ public final class PeekHandler {
         TICK_FACTOR_CHANNEL.step(targetLeanFactor, TICK_DURATION_SECONDS, params);
         float desiredOffset = TICK_OFFSET_CHANNEL.step(targetLateralOffset, TICK_DURATION_SECONDS, params);
 
-        applyLocalLateralOffset(player, desiredOffset);
+        if (serverSnapshot.keepFeetStationary) {
+            // Feet remain 100% planted; smoothly undo any legacy offset if player just toggled this setting
+            if (OFFSET_CONTROLLER.appliedVector().lengthSqr() > 1.0E-6) {
+                applyLocalLateralOffset(player, 0.0F);
+            }
+        } else {
+            applyLocalLateralOffset(player, desiredOffset);
+        }
         sendPeekStateIfNeeded();
         tickRemoteStates();
         pruneRemoteStates();
@@ -191,8 +205,8 @@ public final class PeekHandler {
         long nowMs = System.currentTimeMillis();
         int cooldownTicks = secondsToTicks(serverSnapshot.peekIntervalSeconds);
         int manualDirection = INPUT_CONTROLLER.update(
-            KeyBindings.PEEK_LEFT.isDown(),
-            KeyBindings.PEEK_RIGHT.isDown(),
+            isPeekKeyDown(mc, KeyBindings.PEEK_LEFT),
+            isPeekKeyDown(mc, KeyBindings.PEEK_RIGHT),
             nowMs,
             serverSnapshot.keyPeekEnabled,
             Config.peekInputMode,
@@ -322,92 +336,90 @@ public final class PeekHandler {
         }
 
         double detectDistance = Config.autoPeekDetectDistance;
+        double clearSightDistance = detectDistance + 0.90;
         Vec3 forward = PeekMath.getForwardVector(player.getYRot());
         Vec3 left = PeekMath.getOffsetBasisVector(player.getYRot());
         Vec3 right = left.scale(-1.0);
         Vec3 sampleEye = player.getEyePosition().subtract(OFFSET_CONTROLLER.appliedVector());
 
-        int leftBlockedScore = getForwardBlockedScore(player, sampleEye, forward, left.scale(AUTO_PEEK_SHOULDER_OFFSET), detectDistance);
-        int rightBlockedScore = getForwardBlockedScore(player, sampleEye, forward, right.scale(AUTO_PEEK_SHOULDER_OFFSET), detectDistance);
-        int centerBlockedScore = getForwardBlockedScore(player, sampleEye, forward, Vec3.ZERO, detectDistance);
-        BlockHitResult centerHit = clipBlock(player, sampleEye.add(0.0, -0.55, 0.0), forward, detectDistance);
+        // Check if cover is directly in front of center eye/chest
+        BlockHitResult centerHit = clipBlock(player, sampleEye.add(0.0, -0.35, 0.0), forward, detectDistance);
+        if (centerHit == null) {
+            centerHit = clipBlock(player, sampleEye.add(0.0, -0.10, 0.0), forward, detectDistance);
+        }
 
-        if (centerBlockedScore < 1) {
-            if (autoPeekDirection == 1 && leftBlockedScore >= 1) {
+        // Check lateral sightlines (wide shoulder probes looking past the cover edge)
+        boolean leftBlockedNear = isBlocked(player, sampleEye.add(left.scale(AUTO_PEEK_SHOULDER_OFFSET)), forward, detectDistance)
+            || isBlocked(player, sampleEye.add(left.scale(AUTO_PEEK_SHOULDER_OFFSET)).add(0.0, -0.35, 0.0), forward, detectDistance);
+        boolean rightBlockedNear = isBlocked(player, sampleEye.add(right.scale(AUTO_PEEK_SHOULDER_OFFSET)), forward, detectDistance)
+            || isBlocked(player, sampleEye.add(right.scale(AUTO_PEEK_SHOULDER_OFFSET)).add(0.0, -0.35, 0.0), forward, detectDistance);
+
+        boolean leftClearFar = !isBlocked(player, sampleEye.add(left.scale(AUTO_PEEK_SHOULDER_OFFSET + 0.12)), forward, clearSightDistance);
+        boolean rightClearFar = !isBlocked(player, sampleEye.add(right.scale(AUTO_PEEK_SHOULDER_OFFSET + 0.12)), forward, clearSightDistance);
+
+        if (centerHit == null) {
+            if (autoPeekDirection == 1 && leftBlockedNear && rightClearFar) {
                 return confirmAutoPeekCandidate(1);
             }
-            if (autoPeekDirection == -1 && rightBlockedScore >= 1) {
+            if (autoPeekDirection == -1 && rightBlockedNear && leftClearFar) {
                 return confirmAutoPeekCandidate(-1);
             }
             clearAutoPeekState();
             return 0;
         }
 
-        if (centerHit == null || getFaceAlignment(forward, centerHit.getDirection()) < AUTO_PEEK_MIN_FACE_ALIGNMENT) {
+        if (getFaceAlignment(forward, centerHit.getDirection()) < AUTO_PEEK_MIN_FACE_ALIGNMENT) {
             clearAutoPeekState();
             return 0;
         }
 
-        int delta = leftBlockedScore - rightBlockedScore;
-        int candidate;
-        if (autoPeekDirection == 0) {
-            if (leftBlockedScore >= 2 && rightBlockedScore <= 1 && centerBlockedScore >= 2 && delta >= 1) {
-                candidate = 1;
-            } else if (rightBlockedScore >= 2 && leftBlockedScore <= 1 && centerBlockedScore >= 2 && delta <= -1) {
-                candidate = -1;
-            } else {
-                candidate = 0;
-            }
-        } else {
-            if (delta >= 1) {
-                candidate = 1;
-            } else if (delta <= -1) {
-                candidate = -1;
-            } else {
-                candidate = 0;
-            }
-            if (autoPeekDirection == 1 && delta >= 0 && rightBlockedScore < 3) {
-                candidate = 1;
-            } else if (autoPeekDirection == -1 && delta <= 0 && leftBlockedScore < 3) {
-                candidate = -1;
-            }
+        int candidate = 0;
+        if (!rightBlockedNear && rightClearFar && leftBlockedNear) {
+            candidate = 1;
+        } else if (!leftBlockedNear && leftClearFar && rightBlockedNear) {
+            candidate = -1;
+        } else if (rightClearFar && !leftClearFar) {
+            candidate = 1;
+        } else if (leftClearFar && !rightClearFar) {
+            candidate = -1;
         }
 
         return confirmAutoPeekCandidate(candidate);
     }
 
+    private static boolean isPeekKeyDown(Minecraft mc, KeyMapping mapping) {
+        if (mapping == null || mapping.isUnbound()) {
+            return false;
+        }
+        if (mapping.isDown()) {
+            return true;
+        }
+        // Fallback direct GLFW check when no modifier is configured so holding Shift/C/Ctrl
+        // (or amecsapi / modifier conflicts) never swallows Q/E while crouching!
+        if (mc.screen == null
+            && mapping.getKeyModifier() == KeyModifier.NONE
+            && mapping.getKey().getType() == InputConstants.Type.KEYSYM) {
+            return InputConstants.isKeyDown(mc.getWindow().getWindow(), mapping.getKey().getValue());
+        }
+        return false;
+    }
+
     private static boolean isAutoPeekInputAllowed(LocalPlayer player, PeekRestrictions.PlayerStateSnapshot state) {
         if (state.isLandProne()) {
             return Config.autoPeekAllowProne
-                || (Config.autoPeekRequireAim && isTaczAimReadyForAutoPeek(player));
+                || (Config.autoPeekRequireAim && isAimReadyForAutoPeek(player));
         }
         boolean crouchingAllowed = Config.autoPeekAllowCrouch && state.crouching;
-        boolean aimingAllowed = Config.autoPeekRequireAim && isTaczAimReadyForAutoPeek(player);
+        boolean aimingAllowed = Config.autoPeekRequireAim && isAimReadyForAutoPeek(player);
         boolean standingAllowed = Config.autoPeekAllowStanding && !state.crouching;
         return standingAllowed || crouchingAllowed || aimingAllowed;
     }
 
-    private static boolean isTaczAimReadyForAutoPeek(LocalPlayer player) {
-        if (TaczCompat.isClientAiming(player)) {
+    private static boolean isAimReadyForAutoPeek(LocalPlayer player) {
+        if (TaczCompat.isClientAiming(player) || player.isUsingItem()) {
             return true;
         }
         return TaczCompat.getClientAimingProgress(player, 1.0F) >= (float) Config.autoPeekAimThreshold;
-    }
-
-    private static int getForwardBlockedScore(
-        LocalPlayer player, Vec3 baseEye, Vec3 forward, Vec3 lateralOffset, double distance
-    ) {
-        int blocked = 0;
-        if (isBlocked(player, baseEye.add(lateralOffset).add(0.0, -0.15, 0.0), forward, distance)) {
-            blocked++;
-        }
-        if (isBlocked(player, baseEye.add(lateralOffset).add(0.0, -0.55, 0.0), forward, distance)) {
-            blocked++;
-        }
-        if (isBlocked(player, baseEye.add(lateralOffset).add(0.0, -0.95, 0.0), forward, distance)) {
-            blocked++;
-        }
-        return blocked;
     }
 
     private static boolean isBlocked(LocalPlayer player, Vec3 start, Vec3 direction, double distance) {
@@ -493,6 +505,7 @@ public final class PeekHandler {
         prevTickFactor = 0.0F;
         prevTickOffset = 0.0F;
         lastFrameNanos = 0L;
+        lastStepStampNanos = 0L;
         targetDirection = 0;
         targetLeanScale = 0.0F;
         targetLeanFactor = 0.0F;
@@ -567,10 +580,16 @@ public final class PeekHandler {
         Minecraft mc = Minecraft.getInstance();
         if (mc.isPaused()) {
             lastFrameNanos = now;
+            lastStepStampNanos = now;
+            return VISUAL_FACTOR_CHANNEL.value();
+        }
+        // Guard against stepping twice within the same render frame (Camera.setup + ComputeCameraAngles)
+        if (lastStepStampNanos != 0L && (now - lastStepStampNanos) < 200_000L) {
             return VISUAL_FACTOR_CHANNEL.value();
         }
         float dt = lastFrameNanos == 0L ? 0.0F : (float) ((now - lastFrameNanos) * 1.0E-9);
         lastFrameNanos = now;
+        lastStepStampNanos = now;
         PeekDynamics.Params params = Config.buildDynamicsParams(serverSnapshot.peekDurationSeconds);
         return VISUAL_FACTOR_CHANNEL.step(targetLeanFactor, dt, params);
     }
@@ -581,14 +600,63 @@ public final class PeekHandler {
             : TICK_FACTOR_CHANNEL.value();
     }
 
-    public static double getCameraArcDrop(float partialTick) {
-        if (Config.cameraArcDropAmount <= 1.0E-4) {
-            return 0.0;
+    /**
+     * Computes the high-refresh first-person camera offset (horizontal lateral lean + subtle arc drop)
+     * in CameraMixin.setup. When keepFeetStationary is true, both horizontal camera motion AND roll
+     * are driven by VISUAL_FACTOR_CHANNEL at full monitor refresh rate with visual wall-clip protection.
+     */
+    public static Vec3 computeFirstPersonCameraShift(
+        BlockGetter level, Entity entity, Vec3 cameraPos, float partialTick
+    ) {
+        float visualFactor = stepVisualLeanFactor(partialTick);
+        if (Math.abs(visualFactor) <= 1.0E-4F) {
+            return Vec3.ZERO;
         }
-        float factor = Config.frameRateIndependentVisual
-            ? VISUAL_FACTOR_CHANNEL.value()
-            : Mth.lerp(partialTick, prevTickFactor, TICK_FACTOR_CHANNEL.value());
-        return Config.cameraArcDropAmount * factor * factor;
+
+        double arcDrop = Config.cameraArcDropAmount > 1.0E-4
+            ? Config.cameraArcDropAmount * visualFactor * visualFactor
+            : 0.0;
+
+        if (!serverSnapshot.keepFeetStationary || !(entity instanceof Player player)) {
+            return arcDrop > 1.0E-5 ? new Vec3(0.0, -arcDrop, 0.0) : Vec3.ZERO;
+        }
+
+        float maxPostureOffset = Math.abs(
+            ServerConfig.offsetForDirection(
+                1,
+                lastPosture,
+                serverSnapshot.playerLateralOffset,
+                serverSnapshot.crouchOffsetMultiplier,
+                serverSnapshot.proneOffsetMultiplier
+            )
+        );
+        if (maxPostureOffset <= 1.0E-4F) {
+            return arcDrop > 1.0E-5 ? new Vec3(0.0, -arcDrop, 0.0) : Vec3.ZERO;
+        }
+
+        float yaw = Mth.lerp(partialTick, player.yRotO, player.getYRot());
+        // PeekMath basis points LEFT; visualFactor > 0 is Right -> negate visualFactor
+        Vec3 lateralBasis = PeekMath.getOffsetBasisVector(yaw).normalize();
+        double signedDistance = -(double) visualFactor * maxPostureOffset;
+        Vec3 desiredShift = lateralBasis.scale(signedDistance);
+
+        // Built-in camera wall-clip protection so camera never clips inside a wall block
+        double desiredLen = Math.abs(signedDistance);
+        Vec3 safeShift = desiredShift;
+        if (level != null && desiredLen > 1.0E-4) {
+            Vec3 probeDir = desiredShift.scale(1.0 / desiredLen);
+            Vec3 probeEnd = cameraPos.add(probeDir.scale(desiredLen + CAMERA_WALL_NEAR_MARGIN));
+            HitResult hit = level.clip(new ClipContext(cameraPos, probeEnd, Block.VISUAL, Fluid.NONE, entity));
+            if (hit.getType() != Type.MISS) {
+                double hitDist = cameraPos.distanceTo(hit.getLocation());
+                double allowed = Math.max(0.0, hitDist - CAMERA_WALL_NEAR_MARGIN);
+                if (allowed < desiredLen) {
+                    safeShift = probeDir.scale(allowed);
+                }
+            }
+        }
+
+        return new Vec3(safeShift.x, -arcDrop, safeShift.z);
     }
 
     @SubscribeEvent

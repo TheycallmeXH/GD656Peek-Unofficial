@@ -167,7 +167,7 @@ public final class PeekRestrictions {
                 flying,
                 player.onClimbable(),
                 TaczCompat.isCrawling(player),
-                TaczCompat.isTaczTweaksSliding(player),
+                false,
                 parcool
             );
         }

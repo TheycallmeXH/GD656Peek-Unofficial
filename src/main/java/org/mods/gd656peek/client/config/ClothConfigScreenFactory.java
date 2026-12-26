@@ -112,7 +112,7 @@ public final class ClothConfigScreenFactory {
 
         feelCat.addEntry(
             entry.startDoubleField(Component.translatable("gd656peek.config.curveOvershootStrength"), Config.curveOvershootStrength)
-                .setDefaultValue(0.75)
+                .setDefaultValue(0.85)
                 .setMin(0.0)
                 .setMax(2.0)
                 .setTooltip(Component.translatable("gd656peek.config.curveOvershootStrength.tooltip"))
@@ -122,8 +122,8 @@ public final class ClothConfigScreenFactory {
 
         feelCat.addEntry(
             entry.startDoubleField(Component.translatable("gd656peek.config.springDampingRatio"), Config.springDampingRatio)
-                .setDefaultValue(0.95)
-                .setMin(0.45)
+                .setDefaultValue(0.58)
+                .setMin(0.30)
                 .setMax(1.50)
                 .setTooltip(Component.translatable("gd656peek.config.springDampingRatio.tooltip"))
                 .setSaveConsumer(v -> Config.springDampingRatio = v)
@@ -420,9 +420,9 @@ public final class ClothConfigScreenFactory {
 
         autoCat.addEntry(
             entry.startDoubleField(Component.translatable("gd656peek.config.autoPeekDetectDistance"), Config.autoPeekDetectDistance)
-                .setDefaultValue(0.72)
+                .setDefaultValue(1.15)
                 .setMin(0.40)
-                .setMax(1.50)
+                .setMax(2.50)
                 .setTooltip(Component.translatable("gd656peek.config.autoPeekDetectDistance.tooltip"))
                 .setSaveConsumer(v -> Config.autoPeekDetectDistance = v)
                 .build()
@@ -538,8 +538,16 @@ public final class ClothConfigScreenFactory {
         );
 
         serverCat.addEntry(
+            entry.startBooleanToggle(Component.translatable("gd656peek.config.keepFeetStationary"), displayServer.keepFeetStationary)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("gd656peek.config.keepFeetStationary.tooltip"))
+                .setSaveConsumer(v -> ServerConfig.keepFeetStationary = v)
+                .build()
+        );
+
+        serverCat.addEntry(
             entry.startDoubleField(Component.translatable("gd656peek.config.playerLateralOffset"), displayServer.playerLateralOffset)
-                .setDefaultValue(0.30)
+                .setDefaultValue(0.35)
                 .setMin(0.0)
                 .setMax(3.0)
                 .setTooltip(Component.translatable("gd656peek.config.playerLateralOffset.tooltip"))
@@ -569,7 +577,7 @@ public final class ClothConfigScreenFactory {
 
         serverCat.addEntry(
             entry.startDoubleField(Component.translatable("gd656peek.config.peekDurationSeconds"), displayServer.peekDurationSeconds)
-                .setDefaultValue(0.18)
+                .setDefaultValue(0.05)
                 .setMin(0.0)
                 .setMax(5.0)
                 .setTooltip(Component.translatable("gd656peek.config.peekDurationSeconds.tooltip"))

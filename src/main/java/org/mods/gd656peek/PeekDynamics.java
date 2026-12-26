@@ -176,10 +176,10 @@ public final class PeekDynamics {
                 0.15F,
                 0.85F,
                 0.0F,
-                0.95F,
+                0.58F,
                 0.85F,
                 1.0F,
-                0.75F
+                0.85F
             );
         }
     }
@@ -266,6 +266,12 @@ public final class PeekDynamics {
             boolean majorTargetChange = oppositeTargetFlip
                 || returnedToZero
                 || targetDelta > SEGMENT_RESTART_DELTA;
+
+            boolean curveConfigChanged = Math.abs(this.value - target) <= SNAP_EPSILON
+                && this.segmentCurve != resolveActiveCurve(this.value, target, params);
+            if (curveConfigChanged) {
+                this.segmentCurve = resolveActiveCurve(this.value, target, params);
+            }
 
             if (majorTargetChange || this.segmentDuration <= 0.0F) {
                 float computedDuration = resolveEffectiveDuration(this.value, target, params);
@@ -377,9 +383,13 @@ public final class PeekDynamics {
             float target, float dt, float duration, float dampingRatio, float exponent, float overshootStrength
         ) {
             float shapedDuration = duration / (float) Math.pow(exponent, 0.35);
-            float omega = 4.2F / Math.max(0.02F, shapedDuration);
-            // Higher overshootStrength gently lowers effective damping within safe bounds
-            float effectiveZeta = clamp(dampingRatio - (overshootStrength - 0.75F) * 0.18F, 0.38F, 1.50F);
+            // Natural frequency tuned so the first overshoot peak lands right around `duration`
+            float omega = 5.4F / Math.max(0.02F, shapedDuration);
+            // Make overshootStrength visibly expressive even if dampingRatio was left near default:
+            // dampingRatio=0.58 & overshoot=0.85 -> zeta~0.54 (~13% crisp bounce)
+            // dampingRatio=0.95 & overshoot=1.50 -> zeta~0.55 (~12% bounce)
+            float overshootDivisor = 0.60F + clamp(overshootStrength, 0.0F, 2.0F) * 0.75F;
+            float effectiveZeta = clamp(dampingRatio / overshootDivisor, 0.24F, 1.40F);
             int substeps = Math.max(1, (int) Math.ceil(dt / SPRING_MAX_SUBSTEP));
             float subDt = dt / (float) substeps;
 
@@ -486,7 +496,7 @@ public final class PeekDynamics {
                 yield 1.0F - inv * inv * inv * inv * inv;
             }
             case EASE_OUT_BACK -> {
-                float c1 = 1.70158F * clamp(overshootStrength, 0.0F, 2.0F);
+                float c1 = 2.6F * clamp(overshootStrength, 0.0F, 2.0F);
                 float c3 = c1 + 1.0F;
                 float tm1 = t - 1.0F;
                 yield 1.0F + c3 * tm1 * tm1 * tm1 + c1 * tm1 * tm1;

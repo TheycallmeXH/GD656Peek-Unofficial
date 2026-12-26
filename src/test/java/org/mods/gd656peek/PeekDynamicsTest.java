@@ -123,8 +123,29 @@ class PeekDynamicsTest {
             float val = ch.step(1.0F, 1.0F / 120.0F, params);
             peak = Math.max(peak, val);
         }
-        assertTrue(peak > 1.05F && peak < 1.25F, "EASE_OUT_BACK should produce subtle controlled overshoot, got " + peak);
+        assertTrue(peak > 1.08F && peak < 1.35F, "EASE_OUT_BACK should produce visible controlled overshoot, got " + peak);
         assertEquals(1.0F, ch.value(), 0.01F);
+
+        // SPRING_OVERSHOOT should also visibly overshoot with default 0.58 damping & 0.85 overshoot
+        PeekDynamics.Channel springCh = new PeekDynamics.Channel();
+        PeekDynamics.Params springParams = new PeekDynamics.Params(
+            PeekDynamics.SmoothingCurve.SPRING_OVERSHOOT,
+            PeekDynamics.ReturnCurveMode.FOLLOW_IN,
+            0.22F,
+            0.15F,
+            0.85F,
+            0.0F,
+            0.58F,
+            0.85F,
+            1.0F,
+            0.85F
+        );
+        float springPeak = 0.0F;
+        for (int i = 0; i < 120; i++) {
+            springPeak = Math.max(springPeak, springCh.step(1.0F, 1.0F / 120.0F, springParams));
+        }
+        assertTrue(springPeak > 1.08F && springPeak < 1.35F, "SPRING_OVERSHOOT should produce visible tactical bounce, got " + springPeak);
+        assertEquals(1.0F, springCh.value(), 0.02F);
     }
 
     @Test

@@ -28,17 +28,20 @@ public final class ServerConfig {
     private static final Builder BUILDER = new Builder();
 
     public static final DoubleValue PLAYER_LATERAL_OFFSET_CONFIG = BUILDER
-        .comment("玩家站立实体侧头偏移格数")
-        .defineInRange("playerLateralOffset", 0.30, 0.0, 3.0);
+        .comment("玩家站立侧头偏移格数")
+        .defineInRange("playerLateralOffset", 0.35, 0.0, 3.0);
+    public static final BooleanValue KEEP_FEET_STATIONARY_CONFIG = BUILDER
+        .comment("歪头时是否保持双脚不动（默认开启：脚部位置不动，仅上半身模型、第一人称视角与枪口同步侧倾探出）")
+        .define("keepFeetStationary", true);
     public static final DoubleValue CROUCH_OFFSET_MULTIPLIER_CONFIG = BUILDER
-        .comment("潜行状态实体侧移倍率")
+        .comment("潜行状态侧移倍率")
         .defineInRange("crouchOffsetMultiplier", 0.85, 0.0, 1.5);
     public static final DoubleValue PRONE_OFFSET_MULTIPLIER_CONFIG = BUILDER
-        .comment("趴下状态实体侧移倍率（设为 0 则趴下仅视角歪头不挪身）")
+        .comment("趴下状态侧移倍率（设为 0 则趴下仅视角歪头不外移）")
         .defineInRange("proneOffsetMultiplier", 0.40, 0.0, 1.5);
     public static final DoubleValue PEEK_DURATION_SECONDS_CONFIG = BUILDER
         .comment("服务端侧头最小时长下限（秒），防止多人服零延迟瞬移")
-        .defineInRange("peekDurationSeconds", 0.18, 0.0, 5.0);
+        .defineInRange("peekDurationSeconds", 0.05, 0.0, 5.0);
     public static final DoubleValue PEEK_INTERVAL_SECONDS_CONFIG = BUILDER
         .comment("侧头按键冷却时间（秒），0 为无冷却")
         .defineInRange("peekIntervalSeconds", 0.0, 0.0, 5.0);
@@ -90,10 +93,11 @@ public final class ServerConfig {
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     // Baked runtime values with safe defaults
-    public static double playerLateralOffset = 0.30;
+    public static double playerLateralOffset = 0.35;
+    public static boolean keepFeetStationary = true;
     public static double crouchOffsetMultiplier = 0.85;
     public static double proneOffsetMultiplier = 0.40;
-    public static double peekDurationSeconds = 0.18;
+    public static double peekDurationSeconds = 0.05;
     public static double peekIntervalSeconds = 0.0;
     public static boolean bypassCooldownOnDirectionSwitch = true;
     public static boolean keyPeekEnabled = true;
@@ -113,6 +117,7 @@ public final class ServerConfig {
 
     public static void bake() {
         playerLateralOffset = PLAYER_LATERAL_OFFSET_CONFIG.get();
+        keepFeetStationary = KEEP_FEET_STATIONARY_CONFIG.get();
         crouchOffsetMultiplier = CROUCH_OFFSET_MULTIPLIER_CONFIG.get();
         proneOffsetMultiplier = PRONE_OFFSET_MULTIPLIER_CONFIG.get();
         peekDurationSeconds = PEEK_DURATION_SECONDS_CONFIG.get();
@@ -136,6 +141,7 @@ public final class ServerConfig {
         if (SPEC.isLoaded()) {
             try {
                 PLAYER_LATERAL_OFFSET_CONFIG.set(playerLateralOffset);
+                KEEP_FEET_STATIONARY_CONFIG.set(keepFeetStationary);
                 CROUCH_OFFSET_MULTIPLIER_CONFIG.set(crouchOffsetMultiplier);
                 PRONE_OFFSET_MULTIPLIER_CONFIG.set(proneOffsetMultiplier);
                 PEEK_DURATION_SECONDS_CONFIG.set(peekDurationSeconds);
@@ -171,6 +177,7 @@ public final class ServerConfig {
                     file.load();
                 }
                 file.set("playerLateralOffset", playerLateralOffset);
+                file.set("keepFeetStationary", keepFeetStationary);
                 file.set("crouchOffsetMultiplier", crouchOffsetMultiplier);
                 file.set("proneOffsetMultiplier", proneOffsetMultiplier);
                 file.set("peekDurationSeconds", peekDurationSeconds);
@@ -196,6 +203,7 @@ public final class ServerConfig {
     public static Snapshot createSnapshot() {
         return new Snapshot(
             (float) playerLateralOffset,
+            keepFeetStationary,
             (float) crouchOffsetMultiplier,
             (float) proneOffsetMultiplier,
             (float) peekDurationSeconds,
@@ -260,6 +268,7 @@ public final class ServerConfig {
                     file.load();
                 }
                 playerLateralOffset = readDouble(file, "playerLateralOffset", playerLateralOffset, 0.0, 3.0);
+                keepFeetStationary = readBool(file, "keepFeetStationary", keepFeetStationary);
                 crouchOffsetMultiplier = readDouble(file, "crouchOffsetMultiplier", crouchOffsetMultiplier, 0.0, 1.5);
                 proneOffsetMultiplier = readDouble(file, "proneOffsetMultiplier", proneOffsetMultiplier, 0.0, 1.5);
                 peekDurationSeconds = readDouble(file, "peekDurationSeconds", peekDurationSeconds, 0.0, 5.0);
@@ -332,6 +341,7 @@ public final class ServerConfig {
 
     public static final class Snapshot {
         public final float playerLateralOffset;
+        public final boolean keepFeetStationary;
         public final float crouchOffsetMultiplier;
         public final float proneOffsetMultiplier;
         public final float peekDurationSeconds;
@@ -351,6 +361,7 @@ public final class ServerConfig {
 
         public Snapshot(
             float playerLateralOffset,
+            boolean keepFeetStationary,
             float crouchOffsetMultiplier,
             float proneOffsetMultiplier,
             float peekDurationSeconds,
@@ -369,6 +380,7 @@ public final class ServerConfig {
             boolean disablePeekInSpectatorMode
         ) {
             this.playerLateralOffset = Math.max(0.0F, playerLateralOffset);
+            this.keepFeetStationary = keepFeetStationary;
             this.crouchOffsetMultiplier = Math.max(0.0F, crouchOffsetMultiplier);
             this.proneOffsetMultiplier = Math.max(0.0F, proneOffsetMultiplier);
             this.peekDurationSeconds = Math.max(0.0F, peekDurationSeconds);
@@ -393,10 +405,11 @@ public final class ServerConfig {
 
         public static Snapshot defaults() {
             return new Snapshot(
-                0.30F,
+                0.35F,
+                true,
                 0.85F,
                 0.40F,
-                0.18F,
+                0.05F,
                 0.0F,
                 true,
                 true,

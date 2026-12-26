@@ -161,24 +161,9 @@ public final class ParCoolCompat {
         if (player == null || !ensureInitialized()) {
             return false;
         }
-        Snapshot snapshot = inspect(player);
-        if (snapshot.blockingAction) {
-            return true;
-        }
-        if (animationGetMethod == null || animationHasAnimatorMethod == null) {
-            return false;
-        }
-        try {
-            Object animation = animationGetMethod.invoke(null, player);
-            if (animation == null) {
-                return false;
-            }
-            boolean hasAnimator = Boolean.TRUE.equals(animationHasAnimatorMethod.invoke(animation));
-            // Allow our own crawl/prone pose when ParCool is strictly crawling (not tumbling/sliding/wall-running)
-            return hasAnimator && !snapshot.crawling && !snapshot.fastRunning;
-        } catch (ReflectiveOperationException ignored) {
-            return false;
-        }
+        // Only suppress peek model when ParCool is executing a genuinely blocking high-mobility action
+        // (Slide, Roll, Dive, Dodge, WallRun, ClingToCliff, Vault, etc.), NOT ChargeJump while crouching!
+        return inspect(player).blockingAction;
     }
 
     private static boolean ensureInitialized() {

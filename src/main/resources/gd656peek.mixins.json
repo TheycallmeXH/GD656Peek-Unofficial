@@ -6,7 +6,8 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "gd656peek.refmap.json",
   "mixins": [
-    "tacz.EntityUtilMixin"
+    "tacz.EntityUtilMixin",
+    "tacz.EntityKineticBulletMixin"
   ],
   "client": [
     "client.CameraMixin"
