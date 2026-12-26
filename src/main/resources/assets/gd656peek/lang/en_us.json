@@ -6,11 +6,27 @@
   "gd656peek.message.cloth_config_missing": "[GD656Peek] Cloth Config is not installed. Edit config/gd656peek-client.toml or install Cloth Config.",
 
   "gd656peek.config.title": "GD656 Peek (Enhanced)",
-  "gd656peek.config.tab.feel": "Smoothness & Feel",
-  "gd656peek.config.tab.camera": "Camera & Controls",
+  "gd656peek.config.tab.feel": "Feel Presets & Curves",
+  "gd656peek.config.tab.camera": "Camera, Shoulder & Wall",
   "gd656peek.config.tab.autopeek": "Auto-Peek & Synergy",
   "gd656peek.config.tab.server": "Postures & Server Rules",
   "gd656peek.config.server.remote_notice": "Connected to a remote server: rules below are synced by the server; edits here only affect singleplayer.",
+
+  "gd656peek.config.sub.advanced_curve": "Advanced Curve & Angle Tuning (Used in Custom Mode)",
+  "gd656peek.config.sub.advanced_camera": "Advanced Camera, Input & Wall-Margin Tuning",
+  "gd656peek.config.sub.advanced_autopeek": "Advanced Auto-Peek Detection Tuning",
+  "gd656peek.config.sub.advanced_server": "Advanced Postures, Cooldowns & Hitbox Rules",
+
+  "gd656peek.enum.preset.arena_breakout": "Arena Breakout / Tarkov (Tactical Snap-Lock)",
+  "gd656peek.enum.preset.r6s_quick_peek": "R6S Quick-Peek (0.10s Ultra-Snappy / Zero Bounce)",
+  "gd656peek.enum.preset.spring_whip": "Spring Whip (Vivid Physics Bounce / Wide Roll)",
+  "gd656peek.enum.preset.cinema_silky": "Cinema Silky (C2 Double-Damped / Butter Smooth)",
+  "gd656peek.enum.preset.pubg_steady": "PUBG Steady (Gentle S-Curve / Anti-Motion-Sickness)",
+  "gd656peek.enum.preset.heavy_milsim": "Heavy MilSim (0.38s Weighted Lean / Deep Arc Drop)",
+  "gd656peek.enum.preset.custom": "Custom (Tune Advanced Sliders Below)",
+
+  "gd656peek.config.feelPreset": "1-Click Lean Feel Preset",
+  "gd656peek.config.feelPreset.tooltip": "Instantly applies a distinct curated feel profile upon saving. Switch to 'Custom' to fine-tune individual sliders below.",
 
   "gd656peek.enum.curve.critically_damped": "Critically Damped (Silky / Zero Overshoot)",
   "gd656peek.enum.curve.double_damped": "Double Damped (Ultra-Smooth C2 Cinema)",

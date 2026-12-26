@@ -25,6 +25,13 @@ public final class Config {
     private static final Builder BUILDER = new Builder();
 
     // --- Smoothness & Feel ---
+    public static final ConfigValue<String> FEEL_PRESET_CONFIG = BUILDER
+        .comment("一键歪头手感预设：arena_breakout / r6s_quick_peek / spring_whip / cinema_silky / pubg_steady / heavy_milsim / custom")
+        .define(
+            "feelPreset",
+            PeekFeelPreset.ARENA_BREAKOUT.id,
+            v -> v instanceof String s && PeekFeelPreset.isValid(s)
+        );
     public static final ConfigValue<String> SMOOTHING_CURVE_CONFIG = BUILDER
         .comment("侧头探出/换向平滑曲线：critically_damped / double_damped / spring_overshoot / sine_in_out / smootherstep / ease_out_cubic / ease_out_quint / ease_out_back / exponential / linear")
         .define(
@@ -176,7 +183,8 @@ public final class Config {
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     // Baked fields with safe defaults for unit tests / pre-load access
-    public static PeekDynamics.SmoothingCurve smoothingCurve = PeekDynamics.SmoothingCurve.CRITICALLY_DAMPED;
+    public static PeekFeelPreset feelPreset = PeekFeelPreset.ARENA_BREAKOUT;
+    public static PeekDynamics.SmoothingCurve smoothingCurve = PeekDynamics.SmoothingCurve.EASE_OUT_BACK;
     public static PeekDynamics.ReturnCurveMode returnSmoothingCurve = PeekDynamics.ReturnCurveMode.FOLLOW_IN;
     public static double peekInDurationSeconds = 0.18;
     public static double peekOutDurationSeconds = 0.15;
@@ -238,6 +246,7 @@ public final class Config {
     }
 
     public static void bake() {
+        feelPreset = PeekFeelPreset.fromId(FEEL_PRESET_CONFIG.get());
         smoothingCurve = PeekDynamics.SmoothingCurve.fromId(SMOOTHING_CURVE_CONFIG.get());
         returnSmoothingCurve = PeekDynamics.ReturnCurveMode.fromId(RETURN_SMOOTHING_CURVE_CONFIG.get());
         peekInDurationSeconds = PEEK_IN_DURATION_CONFIG.get();
@@ -281,12 +290,19 @@ public final class Config {
         autoPeekConfirmMs = AUTO_PEEK_CONFIRM_MS_CONFIG.get();
         autoPeekReleaseMs = AUTO_PEEK_RELEASE_MS_CONFIG.get();
         suppressAutoPeekWhenGunTucked = SUPPRESS_AUTO_PEEK_WHEN_GUN_TUCKED_CONFIG.get();
+        if (feelPreset.isBuiltIn()) {
+            feelPreset.applyToClientConfig();
+        }
     }
 
     public static void saveToSpecAndBake() {
+        if (feelPreset.isBuiltIn()) {
+            feelPreset.applyToClientConfig();
+        }
         writeAllToDisk();
         if (SPEC.isLoaded()) {
             try {
+                FEEL_PRESET_CONFIG.set(feelPreset.id);
                 SMOOTHING_CURVE_CONFIG.set(smoothingCurve.id);
                 RETURN_SMOOTHING_CURVE_CONFIG.set(returnSmoothingCurve.id);
                 PEEK_IN_DURATION_CONFIG.set(peekInDurationSeconds);
@@ -349,6 +365,7 @@ public final class Config {
                 if (Files.exists(configPath)) {
                     file.load();
                 }
+                file.set("feelPreset", feelPreset.id);
                 file.set("smoothingCurve", smoothingCurve.id);
                 file.set("returnSmoothingCurve", returnSmoothingCurve.id);
                 file.set("peekInDurationSeconds", peekInDurationSeconds);
@@ -436,6 +453,7 @@ public final class Config {
                 if (Files.exists(configPath)) {
                     file.load();
                 }
+                feelPreset = PeekFeelPreset.fromId(readString(file, "feelPreset", feelPreset.id));
                 smoothingCurve = PeekDynamics.SmoothingCurve.fromId(readString(file, "smoothingCurve", smoothingCurve.id));
                 returnSmoothingCurve = PeekDynamics.ReturnCurveMode.fromId(readString(file, "returnSmoothingCurve", returnSmoothingCurve.id));
                 peekInDurationSeconds = readDouble(file, "peekInDurationSeconds", peekInDurationSeconds, 0.02, 1.50);
@@ -481,6 +499,9 @@ public final class Config {
                 autoPeekConfirmMs = readInt(file, "autoPeekConfirmMs", autoPeekConfirmMs, 0, 400);
                 autoPeekReleaseMs = readInt(file, "autoPeekReleaseMs", autoPeekReleaseMs, 0, 600);
                 suppressAutoPeekWhenGunTucked = readBool(file, "suppressAutoPeekWhenGunTucked", suppressAutoPeekWhenGunTucked);
+                if (feelPreset.isBuiltIn()) {
+                    feelPreset.applyToClientConfig();
+                }
             }
             return true;
         } catch (Exception ignored) {

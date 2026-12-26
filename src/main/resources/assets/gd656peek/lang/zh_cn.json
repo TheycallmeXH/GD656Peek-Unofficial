@@ -6,11 +6,27 @@
   "gd656peek.message.cloth_config_missing": "[GD656Peek] 未安装 Cloth Config，请直接编辑 config/gd656peek-client.toml 或安装 Cloth Config。",
 
   "gd656peek.config.title": "GD656 侧头（增强版配置）",
-  "gd656peek.config.tab.feel": "手感与平滑度",
-  "gd656peek.config.tab.camera": "视角与操控",
+  "gd656peek.config.tab.feel": "手感预设与曲线",
+  "gd656peek.config.tab.camera": "视角、越肩与顶墙",
   "gd656peek.config.tab.autopeek": "自动探头与联动",
   "gd656peek.config.tab.server": "姿态权限与服务端规则",
   "gd656peek.config.server.remote_notice": "当前处于远程多人服务器：下方规则由服务端同步控制，此处修改仅影响单人存档。",
+
+  "gd656peek.config.sub.advanced_curve": "高级曲线与角度微调（仅选择「自定义」时生效）",
+  "gd656peek.config.sub.advanced_camera": "高级视角、键位与顶墙边距微调",
+  "gd656peek.config.sub.advanced_autopeek": "高级自动探头探测参数",
+  "gd656peek.config.sub.advanced_server": "高级姿态权限、冷却与受击盒参数",
+
+  "gd656peek.enum.preset.arena_breakout": "暗区 / 塔科夫拟真（微沉稳 + 锁死回弹）",
+  "gd656peek.enum.preset.r6s_quick_peek": "彩六极速闪身（0.10s 极快干脆 / 零回弹）",
+  "gd656peek.enum.preset.spring_whip": "强弹性物理甩头（鲜明惯性弹震 / 大倾角）",
+  "gd656peek.enum.preset.cinema_silky": "电影级奶油超丝滑（C2 双级阻尼 / 零冲击）",
+  "gd656peek.enum.preset.pubg_steady": "吃鸡稳重防晕动（柔和 S 型 / 小倾角稳瞄）",
+  "gd656peek.enum.preset.heavy_milsim": "硬核重装特警（0.38s 厚重慢倾 / 大沉身）",
+  "gd656peek.enum.preset.custom": "自定义（手动微调下方高级参数）",
+
+  "gd656peek.config.feelPreset": "一键歪头手感预设",
+  "gd656peek.config.feelPreset.tooltip": "选择后保存即刻自动套用整套差异化手感参数；如需手动细调下方曲线与角度，请切换为「自定义」。",
 
   "gd656peek.enum.curve.critically_damped": "临界阻尼弹簧（丝滑无过冲）",
   "gd656peek.enum.curve.double_damped": "双级惯性阻尼（C2 奶油级超丝滑）",
