@@ -279,13 +279,43 @@ public final class PeekDynamics {
                     snapTo(target);
                     return this.value;
                 }
-                if (oppositeTargetFlip) {
+                boolean opposingVelocity = Math.abs(target - this.value) > SNAP_EPSILON
+                    && Math.abs(this.velocity) > VELOCITY_SNAP_EPSILON
+                    && Math.signum(this.velocity) != Math.signum(target - this.value);
+
+                if (returnedToZero) {
+                    // Instant zero-hesitation rebound: never let outward momentum push away from center after key release
+                    if (opposingVelocity) {
+                        this.velocity = 0.0F;
+                        this.innerVelocity = 0.0F;
+                        this.innerValue = this.value;
+                    } else if (Math.signum(this.innerValue) == Math.signum(this.value)
+                        && Math.abs(this.innerValue) > Math.abs(this.value)) {
+                        // Prevent DOUBLE_DAMPED stage-1 lag from pulling stage-2 outward on release
+                        this.innerValue = this.value;
+                        this.innerVelocity = this.velocity;
+                    }
+                    this.segmentInitialVelocity = opposingVelocity ? 0.0F : this.velocity * params.velocityCarryOver;
+                } else if (oppositeTargetFlip) {
+                    // Rapid Q<->E reversal: retain configured carry-over once (no double multiplication)
+                    // and pull lagged inner stage back to current output to avoid turnaround delay
                     this.velocity *= params.velocityCarryOver;
                     this.innerVelocity *= params.velocityCarryOver;
+                    if (Math.signum(this.innerValue - this.value) != Math.signum(target - this.value)) {
+                        this.innerValue = this.value;
+                    }
+                    this.segmentInitialVelocity = this.velocity;
+                } else {
+                    if (opposingVelocity) {
+                        this.velocity = 0.0F;
+                        this.innerVelocity = 0.0F;
+                        this.innerValue = this.value;
+                    }
+                    this.segmentInitialVelocity = opposingVelocity ? 0.0F : this.velocity * params.velocityCarryOver;
                 }
+
                 this.segmentStart = this.value;
                 this.segmentTarget = target;
-                this.segmentInitialVelocity = this.velocity * params.velocityCarryOver;
                 this.segmentElapsed = 0.0F;
                 this.segmentDuration = computedDuration;
                 this.segmentCurve = resolveActiveCurve(this.value, target, params);
@@ -297,7 +327,10 @@ public final class PeekDynamics {
                 this.lastTarget = target;
             }
 
-            float effectiveDuration = Math.max(this.segmentDuration, params.minDurationSeconds);
+            boolean returningSegment = isReturningToCenter(this.value, target);
+            float effectiveDuration = returningSegment
+                ? this.segmentDuration
+                : Math.max(this.segmentDuration, params.minDurationSeconds);
             if (effectiveDuration <= MIN_EFFECTIVE_DURATION) {
                 snapTo(target);
                 return this.value;
@@ -506,27 +539,27 @@ public final class PeekDynamics {
     }
 
     public static SmoothingCurve resolveActiveCurve(float current, float target, Params params) {
-        boolean isReturning = !isCrossSwitch(current, target)
-            && Math.abs(target) < Math.abs(current) - SNAP_EPSILON
-            && (Math.abs(target) <= SNAP_EPSILON || Math.signum(current) == Math.signum(target));
-        return isReturning ? params.returnCurveMode.resolve(params.curve) : params.curve;
+        return isReturningToCenter(current, target) ? params.returnCurveMode.resolve(params.curve) : params.curve;
     }
 
     public static float resolveEffectiveDuration(float current, float target, Params params) {
         boolean crossSwitch = isCrossSwitch(current, target);
-        boolean isReturning = !crossSwitch
+        boolean isReturning = isReturningToCenter(current, target);
+
+        if (isReturning) {
+            // Returning to cover/center must never be artificially delayed by server anti-instant-peek minDurationSeconds
+            return params.outDurationSeconds;
+        }
+        float base = crossSwitch
+            ? params.inDurationSeconds * params.switchDurationMultiplier
+            : params.inDurationSeconds;
+        return Math.max(base, params.minDurationSeconds);
+    }
+
+    private static boolean isReturningToCenter(float current, float target) {
+        return !isCrossSwitch(current, target)
             && Math.abs(target) < Math.abs(current) - SNAP_EPSILON
             && (Math.abs(target) <= SNAP_EPSILON || Math.signum(current) == Math.signum(target));
-
-        float base;
-        if (crossSwitch) {
-            base = params.inDurationSeconds * params.switchDurationMultiplier;
-        } else if (isReturning) {
-            base = params.outDurationSeconds;
-        } else {
-            base = params.inDurationSeconds;
-        }
-        return Math.max(base, params.minDurationSeconds);
     }
 
     private static boolean isCrossSwitch(float current, float target) {

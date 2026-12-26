@@ -102,6 +102,8 @@
   "gd656peek.config.thirdPersonCameraRollEnabled.tooltip": "默认关闭：第三人称与越肩视角保持水平不歪斜，更接近 PUBG 等第三人称战术射击体验。",
   "gd656peek.config.shoulderSurfingSyncEnabled": "Shoulder Surfing 越肩联动（PUBG 切肩）",
   "gd656peek.config.shoulderSurfingSyncEnabled.tooltip": "开启后：在 Shoulder Surfing 越肩视角下右侧头自动切右肩、左侧头自动切左肩，并叠加外移补偿。",
+  "gd656peek.config.shoulderSurfingAimPointSync": "修复第一人称↔越肩切视角瞄准点偏移",
+  "gd656peek.config.shoulderSurfingAimPointSync.tooltip": "从第一人称瞄准切回 Shoulder Surfing 越肩视角（或从越肩临时开镜切入第一人称）时，按真实三维瞄准点自动对齐视角，消除越肩视差导致的准星跳变。",
   "gd656peek.config.shoulderSurfingExtraOffset": "越肩探头额外外移补偿（格）",
   "gd656peek.config.shoulderSurfingExtraOffset.tooltip": "越肩探头时在切肩基础上进一步向外侧移出的视野补偿距离（自动受 Shoulder Surfing 防穿墙保护）。",
   "gd656peek.config.shoulderSurfingReturnMode": "越肩探头松开回位模式",

@@ -102,6 +102,8 @@
   "gd656peek.config.thirdPersonCameraRollEnabled.tooltip": "Disabled by default so third-person & Shoulder Surfing cameras remain horizon-level like PUBG.",
   "gd656peek.config.shoulderSurfingSyncEnabled": "Shoulder Surfing Sync (PUBG Shoulder Peek)",
   "gd656peek.config.shoulderSurfingSyncEnabled.tooltip": "Right peek switches to right shoulder and left peek switches to left shoulder with smooth outward offset.",
+  "gd656peek.config.shoulderSurfingAimPointSync": "Fix First-Person <-> ShoulderSurfing Aim Shift",
+  "gd656peek.config.shoulderSurfingAimPointSync.tooltip": "Automatically aligns camera rotation onto the exact 3D world aim point when switching between First-Person aiming and ShoulderSurfing third-person.",
   "gd656peek.config.shoulderSurfingExtraOffset": "Shoulder Peek Outward Offset (blocks)",
   "gd656peek.config.shoulderSurfingExtraOffset.tooltip": "Extra lateral camera shift while peeking in Shoulder Surfing (protected by ShoulderSurfing wall collision).",
   "gd656peek.config.shoulderSurfingReturnMode": "Shoulder Peek Release Mode",

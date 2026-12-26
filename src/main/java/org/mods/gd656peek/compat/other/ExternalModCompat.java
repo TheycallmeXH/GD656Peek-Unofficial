@@ -3,6 +3,7 @@ package org.mods.gd656peek.compat.other;
 import java.lang.reflect.Method;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.fml.ModList;
 import org.mods.gd656peek.Config;
 
@@ -134,6 +135,132 @@ public final class ExternalModCompat {
         double targetShoulderX = desiredSideSign * (absShoulder + clampedExtra);
         double blend = Mth.clamp(Math.abs(visualLeanFactor), 0.0F, 1.0F);
         return Mth.lerp(blend, currentOffsetX, targetShoulderX);
+    }
+
+    /**
+     * Standard Minecraft unit look direction vector for (xRotDeg, yRotDeg).
+     */
+    public static Vec3 computeLookDirection(float xRotDeg, float yRotDeg) {
+        double yawRad = Math.toRadians(yRotDeg);
+        double pitchRad = Math.toRadians(xRotDeg);
+        double cosPitch = Math.cos(pitchRad);
+        return new Vec3(
+            -Math.sin(yawRad) * cosPitch,
+            -Math.sin(pitchRad),
+            Math.cos(yawRad) * cosPitch
+        );
+    }
+
+    /**
+     * Exact ShoulderSurfing camera world position corresponding to Camera.move(-offset.z, offset.y, offset.x)
+     * using Minecraft Camera's rotationYXZ(-yRot, xRot, 0) orthonormal basis.
+     */
+    public static Vec3 computeShoulderCameraPosition(
+        Vec3 anchorEyePos, float xRotDeg, float yRotDeg, Vec3 shoulderOffset
+    ) {
+        if (anchorEyePos == null || shoulderOffset == null) {
+            return anchorEyePos == null ? Vec3.ZERO : anchorEyePos;
+        }
+        double yawRad = Math.toRadians(yRotDeg);
+        double pitchRad = Math.toRadians(xRotDeg);
+        double sinY = Math.sin(yawRad);
+        double cosY = Math.cos(yawRad);
+        double sinP = Math.sin(pitchRad);
+        double cosP = Math.cos(pitchRad);
+
+        // forward = (-sinY*cosP, -sinP, cosY*cosP)
+        // up      = (-sinY*sinP,  cosP, cosY*sinP)
+        // left    = ( cosY,       0,    sinY     )
+        double dx = -shoulderOffset.z * (-sinY * cosP)
+            + shoulderOffset.y * (-sinY * sinP)
+            + shoulderOffset.x * cosY;
+        double dy = -shoulderOffset.z * (-sinP)
+            + shoulderOffset.y * cosP;
+        double dz = -shoulderOffset.z * (cosY * cosP)
+            + shoulderOffset.y * (cosY * sinP)
+            + shoulderOffset.x * sinY;
+        return new Vec3(anchorEyePos.x + dx, anchorEyePos.y + dy, anchorEyePos.z + dz);
+    }
+
+    /**
+     * Solves for ShoulderSurfing camera (xRot, yRot) so that its offset third-person crosshair ray
+     * passes directly through {@code targetPoint} (eliminating First-Person -> ShoulderSurfing parallax jump).
+     */
+    public static float[] solveShoulderSurfingAimRotation(
+        Vec3 anchorEyePos,
+        Vec3 targetPoint,
+        Vec3 shoulderOffset,
+        float initialXRot,
+        float initialYRot
+    ) {
+        if (anchorEyePos == null || targetPoint == null || shoulderOffset == null) {
+            return new float[]{initialXRot, initialYRot};
+        }
+        double minSafeDist = Math.max(1.5, Math.abs(shoulderOffset.x) + 0.65);
+        if (targetPoint.distanceTo(anchorEyePos) < minSafeDist) {
+            return new float[]{initialXRot, initialYRot};
+        }
+
+        float xRot = initialXRot;
+        float yRot = initialYRot;
+        for (int i = 0; i < 6; i++) {
+            Vec3 camPos = computeShoulderCameraPosition(anchorEyePos, xRot, yRot, shoulderOffset);
+            Vec3 toTarget = targetPoint.subtract(camPos);
+            double len = toTarget.length();
+            if (len < 1.0E-4) {
+                break;
+            }
+            Vec3 dir = toTarget.scale(1.0 / len);
+            float rawYRot = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+            float nextYRot = unwrapAngleNear(yRot, rawYRot);
+            float nextXRot = (float) Mth.clamp(Math.toDegrees(-Math.asin(Mth.clamp(dir.y, -1.0, 1.0))), -89.9, 89.9);
+            if (Math.abs(nextYRot - yRot) < 1.0E-4F && Math.abs(nextXRot - xRot) < 1.0E-4F) {
+                xRot = nextXRot;
+                yRot = nextYRot;
+                break;
+            }
+            xRot = nextXRot;
+            yRot = nextYRot;
+        }
+
+        // Guard against extreme close-wall angular whips
+        if (Math.abs(yRot - initialYRot) > 35.0F || Math.abs(xRot - initialXRot) > 35.0F) {
+            return new float[]{initialXRot, initialYRot};
+        }
+        return new float[]{xRot, yRot};
+    }
+
+    /**
+     * Solves direct (xRot, yRot) from a first-person eye position toward {@code targetPoint}
+     * (used when entering temporary first-person ADS from ShoulderSurfing so aim point stays locked).
+     */
+    public static float[] solveDirectLookRotation(
+        Vec3 eyePos,
+        Vec3 targetPoint,
+        float initialXRot,
+        float initialYRot
+    ) {
+        if (eyePos == null || targetPoint == null) {
+            return new float[]{initialXRot, initialYRot};
+        }
+        Vec3 toTarget = targetPoint.subtract(eyePos);
+        double len = toTarget.length();
+        if (len < 1.25) {
+            return new float[]{initialXRot, initialYRot};
+        }
+        Vec3 dir = toTarget.scale(1.0 / len);
+        float rawYRot = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+        float nextYRot = unwrapAngleNear(initialYRot, rawYRot);
+        float nextXRot = (float) Mth.clamp(Math.toDegrees(-Math.asin(Mth.clamp(dir.y, -1.0, 1.0))), -89.9, 89.9);
+        if (Math.abs(nextYRot - initialYRot) > 35.0F || Math.abs(nextXRot - initialXRot) > 35.0F) {
+            return new float[]{initialXRot, initialYRot};
+        }
+        return new float[]{nextXRot, nextYRot};
+    }
+
+    private static float unwrapAngleNear(float referenceDeg, float targetDeg) {
+        float delta = Mth.wrapDegrees(targetDeg - referenceDeg);
+        return referenceDeg + delta;
     }
 
     public static boolean isGlidingWithGlider(LivingEntity entity) {

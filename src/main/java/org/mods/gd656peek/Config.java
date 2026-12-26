@@ -84,6 +84,9 @@ public final class Config {
     public static final BooleanValue SHOULDER_SURFING_SYNC_ENABLED_CONFIG = BUILDER
         .comment("是否与 Shoulder Surfing 越肩视角联动（左探头切左肩、右探头切右肩，PUBG 越肩风格）")
         .define("shoulderSurfingSyncEnabled", true);
+    public static final BooleanValue SHOULDER_SURFING_AIM_POINT_SYNC_CONFIG = BUILDER
+        .comment("第一人称与 Shoulder Surfing 越肩第三人称互切时，按真实三维瞄准点自动对齐视角，消除视差导致的准星偏移")
+        .define("shoulderSurfingAimPointSync", true);
     public static final DoubleValue SHOULDER_SURFING_EXTRA_OFFSET_CONFIG = BUILDER
         .comment("Shoulder Surfing 越肩探头额外视角外移补偿（格，探头时向外多探出一点视野）")
         .defineInRange("shoulderSurfingExtraOffset", 0.45, 0.0, 1.5);
@@ -199,6 +202,7 @@ public final class Config {
     public static double thirdPersonLeanAngle = 15.0;
     public static boolean thirdPersonCameraRollEnabled = false;
     public static boolean shoulderSurfingSyncEnabled = true;
+    public static boolean shoulderSurfingAimPointSync = true;
     public static double shoulderSurfingExtraOffset = 0.45;
     public static ShoulderSurfingReturnMode shoulderSurfingReturnMode = ShoulderSurfingReturnMode.KEEP_SWAPPED_SHOULDER;
     public static double adsRollMultiplier = 0.85;
@@ -262,6 +266,7 @@ public final class Config {
         thirdPersonLeanAngle = THIRD_PERSON_LEAN_ANGLE_CONFIG.get();
         thirdPersonCameraRollEnabled = THIRD_PERSON_CAMERA_ROLL_ENABLED_CONFIG.get();
         shoulderSurfingSyncEnabled = SHOULDER_SURFING_SYNC_ENABLED_CONFIG.get();
+        shoulderSurfingAimPointSync = SHOULDER_SURFING_AIM_POINT_SYNC_CONFIG.get();
         shoulderSurfingExtraOffset = SHOULDER_SURFING_EXTRA_OFFSET_CONFIG.get();
         shoulderSurfingReturnMode = ShoulderSurfingReturnMode.fromId(SHOULDER_SURFING_RETURN_MODE_CONFIG.get());
         adsRollMultiplier = ADS_ROLL_MULTIPLIER_CONFIG.get();
@@ -318,6 +323,7 @@ public final class Config {
                 THIRD_PERSON_LEAN_ANGLE_CONFIG.set(thirdPersonLeanAngle);
                 THIRD_PERSON_CAMERA_ROLL_ENABLED_CONFIG.set(thirdPersonCameraRollEnabled);
                 SHOULDER_SURFING_SYNC_ENABLED_CONFIG.set(shoulderSurfingSyncEnabled);
+                SHOULDER_SURFING_AIM_POINT_SYNC_CONFIG.set(shoulderSurfingAimPointSync);
                 SHOULDER_SURFING_EXTRA_OFFSET_CONFIG.set(shoulderSurfingExtraOffset);
                 SHOULDER_SURFING_RETURN_MODE_CONFIG.set(shoulderSurfingReturnMode.id);
                 ADS_ROLL_MULTIPLIER_CONFIG.set(adsRollMultiplier);
@@ -381,6 +387,7 @@ public final class Config {
                 file.set("thirdPersonLeanAngle", thirdPersonLeanAngle);
                 file.set("thirdPersonCameraRollEnabled", thirdPersonCameraRollEnabled);
                 file.set("shoulderSurfingSyncEnabled", shoulderSurfingSyncEnabled);
+                file.set("shoulderSurfingAimPointSync", shoulderSurfingAimPointSync);
                 file.set("shoulderSurfingExtraOffset", shoulderSurfingExtraOffset);
                 file.set("shoulderSurfingReturnMode", shoulderSurfingReturnMode.id);
                 file.set("adsRollMultiplier", adsRollMultiplier);
@@ -469,6 +476,7 @@ public final class Config {
                 thirdPersonLeanAngle = readDouble(file, "thirdPersonLeanAngle", thirdPersonLeanAngle, 0.0, 30.0);
                 thirdPersonCameraRollEnabled = readBool(file, "thirdPersonCameraRollEnabled", thirdPersonCameraRollEnabled);
                 shoulderSurfingSyncEnabled = readBool(file, "shoulderSurfingSyncEnabled", shoulderSurfingSyncEnabled);
+                shoulderSurfingAimPointSync = readBool(file, "shoulderSurfingAimPointSync", shoulderSurfingAimPointSync);
                 shoulderSurfingExtraOffset = readDouble(file, "shoulderSurfingExtraOffset", shoulderSurfingExtraOffset, 0.0, 1.5);
                 shoulderSurfingReturnMode = ShoulderSurfingReturnMode.fromId(
                     readString(file, "shoulderSurfingReturnMode", shoulderSurfingReturnMode.id)

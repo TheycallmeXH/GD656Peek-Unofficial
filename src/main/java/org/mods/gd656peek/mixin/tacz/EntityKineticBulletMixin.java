@@ -9,9 +9,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.mods.gd656peek.PeekMath;
 import org.mods.gd656peek.ServerConfig;
@@ -59,23 +57,8 @@ public abstract class EntityKineticBulletMixin {
             return;
         }
 
-        Vec3 basis = PeekMath.getOffsetBasisVector(player.getYRot());
-        Vec3 fullShift = basis.scale(lateralOffset);
         Vec3 eye = player.getEyePosition();
-
-        // Anti-wallbang raycast: never allow bullet spawn to penetrate a solid wall block
-        HitResult hit = worldIn.clip(
-            new ClipContext(eye, eye.add(fullShift), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)
-        );
-        Vec3 safeShift = fullShift;
-        if (hit.getType() != HitResult.Type.MISS) {
-            double hitDist = eye.distanceTo(hit.getLocation());
-            double allowed = Math.max(0.0, hitDist - 0.12);
-            double fullLen = fullShift.length();
-            if (fullLen > 1.0E-5) {
-                safeShift = fullShift.scale(Math.min(1.0, allowed / fullLen));
-            }
-        }
+        Vec3 safeShift = PeekMath.computeWallSafeLeanShift(worldIn, player, eye, player.getYRot(), lateralOffset, 0.12);
 
         if (safeShift.lengthSqr() > 1.0E-6) {
             EntityKineticBullet self = (EntityKineticBullet) (Object) this;

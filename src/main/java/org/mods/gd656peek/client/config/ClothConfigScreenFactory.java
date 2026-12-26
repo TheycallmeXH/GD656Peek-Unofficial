@@ -228,6 +228,14 @@ public final class ClothConfigScreenFactory {
         );
 
         camCat.addEntry(
+            entry.startBooleanToggle(Component.translatable("gd656peek.config.shoulderSurfingAimPointSync"), Config.shoulderSurfingAimPointSync)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("gd656peek.config.shoulderSurfingAimPointSync.tooltip"))
+                .setSaveConsumer(v -> Config.shoulderSurfingAimPointSync = v)
+                .build()
+        );
+
+        camCat.addEntry(
             entry.startDoubleField(Component.translatable("gd656peek.config.shoulderSurfingExtraOffset"), Config.shoulderSurfingExtraOffset)
                 .setDefaultValue(0.45)
                 .setMin(0.0)

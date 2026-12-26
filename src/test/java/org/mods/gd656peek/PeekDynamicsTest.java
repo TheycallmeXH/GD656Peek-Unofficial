@@ -208,6 +208,66 @@ class PeekDynamicsTest {
     }
 
     @Test
+    void midFlightReleaseReboundsImmediatelyWithoutOutwardHesitation() {
+        for (PeekDynamics.SmoothingCurve curve : new PeekDynamics.SmoothingCurve[]{
+            PeekDynamics.SmoothingCurve.EASE_OUT_BACK,
+            PeekDynamics.SmoothingCurve.SPRING_OVERSHOOT,
+            PeekDynamics.SmoothingCurve.DOUBLE_DAMPED,
+            PeekDynamics.SmoothingCurve.CRITICALLY_DAMPED,
+            PeekDynamics.SmoothingCurve.SINE_IN_OUT
+        }) {
+            PeekDynamics.Channel ch = new PeekDynamics.Channel();
+            PeekDynamics.Params params = new PeekDynamics.Params(
+                curve,
+                PeekDynamics.ReturnCurveMode.FOLLOW_IN,
+                0.22F,
+                0.15F,
+                0.85F,
+                0.0F,
+                0.55F,
+                0.90F,
+                1.0F,
+                1.15F
+            );
+            // Lean outward halfway so outward velocity is near peak
+            float dt = 1.0F / 120.0F;
+            for (int i = 0; i < 10; i++) {
+                ch.step(1.0F, dt, params);
+            }
+            float atRelease = ch.value();
+            assertTrue(atRelease > 0.15F, "Expected meaningful outward lean before release for " + curve);
+
+            // Immediately release key (target = 0.0): must NEVER bulge further outward on the very next frames!
+            float firstReturnStep = ch.step(0.0F, dt, params);
+            assertTrue(
+                firstReturnStep <= atRelease + 1.0E-4F,
+                "Curve " + curve + " bulged outward after release: " + atRelease + " -> " + firstReturnStep
+            );
+            float secondReturnStep = ch.step(0.0F, dt, params);
+            assertTrue(
+                secondReturnStep < atRelease,
+                "Curve " + curve + " hesitated instead of returning immediately: " + atRelease + " -> " + secondReturnStep
+            );
+        }
+    }
+
+    @Test
+    void returnDurationIsNotArtificiallyDelayedByServerMinDuration() {
+        // Simulates an old gd656peek-server.toml with peekDurationSeconds = 0.25 while user chooses fast R6S preset (out = 0.09s)
+        PeekDynamics.Params r6sWithLegacyServerMin = PeekFeelPreset.R6S_QUICK_PEEK.toDynamicsParams(0.25F);
+        assertEquals(0.25F, PeekDynamics.resolveEffectiveDuration(0.0F, 1.0F, r6sWithLegacyServerMin), 1.0E-4F);
+        assertEquals(0.09F, PeekDynamics.resolveEffectiveDuration(1.0F, 0.0F, r6sWithLegacyServerMin), 1.0E-4F);
+
+        PeekDynamics.Channel ch = new PeekDynamics.Channel();
+        ch.snapTo(1.0F);
+        // After 0.095s of returning, R6S return should have essentially finished instead of being dragged out to 0.25s
+        for (int i = 0; i < 12; i++) {
+            ch.step(0.0F, 1.0F / 120.0F, r6sWithLegacyServerMin);
+        }
+        assertTrue(ch.value() < 0.05F, "Return to center should finish in ~0.09s even with serverMinDuration=0.25s, got " + ch.value());
+    }
+
+    @Test
     void handlesLagSpikesAndNonFiniteInputsSafely() {
         PeekDynamics.Channel ch = new PeekDynamics.Channel();
         PeekDynamics.Params params = new PeekDynamics.Params(

@@ -20,6 +20,12 @@ public abstract class CameraMixin {
     public abstract Vec3 getPosition();
 
     @Shadow
+    public abstract float getXRot();
+
+    @Shadow
+    public abstract float getYRot();
+
+    @Shadow
     protected abstract void setPosition(double x, double y, double z);
 
     @Inject(method = "setup", at = @At("TAIL"))
@@ -32,6 +38,7 @@ public abstract class CameraMixin {
         CallbackInfo ci
     ) {
         if (this.detached || detached) {
+            PeekHandler.recordThirdPersonCameraPose(this.getPosition(), this.getXRot(), this.getYRot());
             return;
         }
         Vec3 pos = this.getPosition();
@@ -39,5 +46,6 @@ public abstract class CameraMixin {
         if (shift.lengthSqr() > 1.0E-8) {
             this.setPosition(pos.x + shift.x, pos.y + shift.y, pos.z + shift.z);
         }
+        PeekHandler.recordFirstPersonCameraPose(this.getPosition(), this.getXRot(), this.getYRot());
     }
 }

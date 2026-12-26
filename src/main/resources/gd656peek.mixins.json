@@ -7,7 +7,8 @@
   "refmap": "gd656peek.refmap.json",
   "mixins": [
     "tacz.EntityUtilMixin",
-    "tacz.EntityKineticBulletMixin"
+    "tacz.EntityKineticBulletMixin",
+    "taczadditions.GunTuckMathMixin"
   ],
   "client": [
     "client.CameraMixin"
