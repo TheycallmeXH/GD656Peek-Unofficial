@@ -11,6 +11,7 @@ public final class Gd656peekMixinPlugin implements IMixinConfigPlugin {
     private static final String TACZ_PREFIX = "org.mods.gd656peek.mixin.tacz.";
     private static final String TACZ_ADDITIONS_PREFIX = "org.mods.gd656peek.mixin.taczadditions.";
     private static final String TACZ_ADVANCED_PREFIX = "org.mods.gd656peek.mixin.taczadvanced.";
+    private static final String FIRSTBODY_PREFIX = "org.mods.gd656peek.mixin.firstbody.";
 
     public void onLoad(String mixinPackage) {
     }
@@ -28,6 +29,9 @@ public final class Gd656peekMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.startsWith(TACZ_ADVANCED_PREFIX)) {
             return isModLoaded("taczadvanced");
+        }
+        if (mixinClassName.startsWith(FIRSTBODY_PREFIX)) {
+            return isModLoaded("firstbody");
         }
         return true;
     }

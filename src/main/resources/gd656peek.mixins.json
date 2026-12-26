@@ -12,7 +12,8 @@
   ],
   "client": [
     "client.CameraMixin",
-    "taczadvanced.TaczAdvancedEventsMixin"
+    "taczadvanced.TaczAdvancedEventsMixin",
+    "firstbody.FirstBodyClientMixin"
   ],
   "injectors": {
     "defaultRequire": 1

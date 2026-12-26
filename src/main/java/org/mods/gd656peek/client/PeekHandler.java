@@ -671,6 +671,25 @@ public final class PeekHandler {
     }
 
     /**
+     * Expands First Body's horizontal camera-to-feet guard threshold squared strictly by the active
+     * first-person lean camera shift when keepFeetStationary is enabled, so the body remains visible
+     * even at large lateral lean offsets (> 0.60 blocks) while preserving freecam protection.
+     */
+    public static double getFirstBodyHorizontalThresholdSq(double originalThresholdSq) {
+        if (!serverSnapshot.keepFeetStationary) {
+            return originalThresholdSq;
+        }
+        float visualFactor = Math.abs(getVisualLeanFactor());
+        if (visualFactor <= 1.0E-4F) {
+            return originalThresholdSq;
+        }
+        double baseRadius = Math.sqrt(Math.max(0.0, originalThresholdSq));
+        double leanRadius = (double) visualFactor * getSmoothedMaxLateralOffset();
+        double expanded = baseRadius + leanRadius + 0.12;
+        return expanded * expanded;
+    }
+
+    /**
      * Client-side provider for {@link PeekLeanEyePosition}: returns the wall-safe leaned eye position
      * matching the first-person camera shift so TaCZ Additions gun tucking and ShoulderSurfing aim sync
      * raycast from the player's actual leaned head position.
