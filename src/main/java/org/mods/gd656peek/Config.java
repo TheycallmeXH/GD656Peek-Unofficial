@@ -1,0 +1,447 @@
+package org.mods.gd656peek;
+
+import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec.BooleanValue;
+import net.minecraftforge.common.ForgeConfigSpec.Builder;
+import net.minecraftforge.common.ForgeConfigSpec.ConfigValue;
+import net.minecraftforge.common.ForgeConfigSpec.DoubleValue;
+import net.minecraftforge.common.ForgeConfigSpec.IntValue;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.fml.event.config.ModConfigEvent.Reloading;
+import net.minecraftforge.fml.loading.FMLPaths;
+
+@EventBusSubscriber(
+    modid = "gd656peek",
+    bus = Bus.MOD
+)
+public final class Config {
+    private static final Builder BUILDER = new Builder();
+
+    // --- Smoothness & Feel ---
+    public static final ConfigValue<String> SMOOTHING_CURVE_CONFIG = BUILDER
+        .comment("侧头探出/换向平滑曲线：critically_damped / double_damped / spring_overshoot / sine_in_out / smootherstep / ease_out_cubic / ease_out_quint / ease_out_back / exponential / linear")
+        .define(
+            "smoothingCurve",
+            PeekDynamics.SmoothingCurve.CRITICALLY_DAMPED.id,
+            v -> v instanceof String s && PeekDynamics.SmoothingCurve.isValid(s)
+        );
+    public static final ConfigValue<String> RETURN_SMOOTHING_CURVE_CONFIG = BUILDER
+        .comment("回正独立平滑曲线：follow_in（跟随探出曲线）或任选 10 种曲线之一")
+        .define(
+            "returnSmoothingCurve",
+            PeekDynamics.ReturnCurveMode.FOLLOW_IN.id,
+            v -> v instanceof String s && PeekDynamics.ReturnCurveMode.isValid(s)
+        );
+    public static final DoubleValue PEEK_IN_DURATION_CONFIG = BUILDER
+        .comment("探出动画耗时（秒）")
+        .defineInRange("peekInDurationSeconds", 0.18, 0.02, 1.50);
+    public static final DoubleValue PEEK_OUT_DURATION_CONFIG = BUILDER
+        .comment("回正动画耗时（秒）")
+        .defineInRange("peekOutDurationSeconds", 0.15, 0.02, 1.50);
+    public static final DoubleValue PEEK_SWITCH_DURATION_MULT_CONFIG = BUILDER
+        .comment("连续 Q<->E 跨侧直切耗时倍率")
+        .defineInRange("peekSwitchDurationMultiplier", 0.85, 0.40, 2.00);
+    public static final DoubleValue CURVE_EXPONENT_CONFIG = BUILDER
+        .comment("曲线张力/陡峭度（0.50~2.00；>1 起步更迅捷，<1 起步更柔和，1.0 为标准形状）")
+        .defineInRange("curveExponent", 1.0, 0.50, 2.00);
+    public static final DoubleValue CURVE_OVERSHOOT_STRENGTH_CONFIG = BUILDER
+        .comment("过冲回弹强度（0.0~2.0；控制 ease_out_back 与 spring_overshoot 的回弹幅度）")
+        .defineInRange("curveOvershootStrength", 0.75, 0.0, 2.0);
+    public static final DoubleValue SPRING_DAMPING_RATIO_CONFIG = BUILDER
+        .comment("弹簧阻尼比（0.45~1.50，越小微回弹越明显，仅 spring_overshoot 模式生效）")
+        .defineInRange("springDampingRatio", 0.95, 0.45, 1.50);
+    public static final DoubleValue VELOCITY_CARRY_OVER_CONFIG = BUILDER
+        .comment("连续 Q<->E 惯性速度保留系数（0.0~1.0）")
+        .defineInRange("velocityCarryOver", 0.85, 0.0, 1.0);
+    public static final BooleanValue FRAME_RATE_INDEPENDENT_VISUAL_CONFIG = BUILDER
+        .comment("是否启用渲染帧级高刷视觉平滑（144Hz/240Hz 丝滑）")
+        .define("frameRateIndependentVisual", true);
+
+    // --- Camera & Controls ---
+    public static final DoubleValue LEAN_ANGLE_CONFIG = BUILDER
+        .comment("第一人称最大侧头角度（度）")
+        .defineInRange("leanAngle", 15.0, 0.0, 30.0);
+    public static final DoubleValue THIRD_PERSON_LEAN_ANGLE_CONFIG = BUILDER
+        .comment("第三人称 / 越肩视角最大侧头角度（度）")
+        .defineInRange("thirdPersonLeanAngle", 15.0, 0.0, 30.0);
+    public static final DoubleValue ADS_ROLL_MULTIPLIER_CONFIG = BUILDER
+        .comment("TaCZ 开镜状态镜头滚转倍率（按开镜进度连续插值）")
+        .defineInRange("adsRollMultiplier", 0.85, 0.2, 1.5);
+    public static final DoubleValue CROUCH_ROLL_MULTIPLIER_CONFIG = BUILDER
+        .comment("潜行状态镜头滚转倍率")
+        .defineInRange("crouchRollMultiplier", 0.90, 0.2, 1.5);
+    public static final DoubleValue PRONE_ROLL_MULTIPLIER_CONFIG = BUILDER
+        .comment("趴下状态镜头滚转倍率")
+        .defineInRange("proneRollMultiplier", 0.70, 0.2, 1.5);
+    public static final DoubleValue TACZ_TWEAKS_TILT_GUN_ROLL_MULT_CONFIG = BUILDER
+        .comment("TaCZ Tweaks 手动斜握枪/侧瞄时的滚转倍率")
+        .defineInRange("taczTweaksTiltGunRollMultiplier", 0.75, 0.0, 1.5);
+    public static final DoubleValue CAMERA_ARC_DROP_AMOUNT_CONFIG = BUILDER
+        .comment("侧头时镜头自然弧线下沉量（格）")
+        .defineInRange("cameraArcDropAmount", 0.03, 0.0, 0.15);
+    public static final ConfigValue<String> PEEK_INPUT_MODE_CONFIG = BUILDER
+        .comment("探头切换模式，可选值：hold（长按）、toggle（切换）")
+        .define("peekInputMode", PeekInputMode.HOLD.id, v -> v instanceof String s && PeekInputMode.isValid(s));
+    public static final ConfigValue<String> HOLD_OVERLAP_PRIORITY_CONFIG = BUILDER
+        .comment("长按模式双键重叠策略：latest_key（后按优先）/ reset_center（回正）/ keep_current（保持先按）")
+        .define(
+            "holdOverlapPriority",
+            HoldOverlapPriority.LATEST_KEY.id,
+            v -> v instanceof String s && HoldOverlapPriority.isValid(s)
+        );
+    public static final BooleanValue DUAL_PEEK_RESETS_CONFIG = BUILDER
+        .comment("切换模式下同时按下双 Peek 键是否回正")
+        .define("dualPeekResets", false);
+    public static final IntValue INPUT_BUFFER_MS_CONFIG = BUILDER
+        .comment("连续 Q/E 输入缓冲时间（毫秒，防止冷却/受限边缘吞键）")
+        .defineInRange("inputBufferMs", 80, 0, 250);
+    public static final ConfigValue<String> WALL_SAFE_DISPLACEMENT_MODE_CONFIG = BUILDER
+        .comment("贴墙防反推与转身回正策略：anchored_return（锚定原位）/ camera_relative（跟随朝向）/ legacy（原版）")
+        .define(
+            "wallSafeDisplacementMode",
+            WallSafeDisplacementMode.ANCHORED_RETURN.id,
+            v -> v instanceof String s && WallSafeDisplacementMode.isValid(s)
+        );
+    public static final BooleanValue WALL_CLEARANCE_LIMIT_ENABLED_CONFIG = BUILDER
+        .comment("是否启用顶墙自适应限幅探头（类似暗区突围：按剩余墙距歪最大限度的头，完全顶死时无法歪头）")
+        .define("wallClearanceLimitEnabled", true);
+    public static final DoubleValue WALL_CLEARANCE_MARGIN_CONFIG = BUILDER
+        .comment("顶墙探测头部防穿墙边距（格；玩家碰撞箱半宽 0.30，默认 0.31 紧贴墙面即完全无法向墙侧歪头）")
+        .defineInRange("wallClearanceMargin", 0.31, 0.20, 0.45);
+    public static final DoubleValue WALL_CLEARANCE_HEAD_SWING_REACH_CONFIG = BUILDER
+        .comment("满幅歪头时头部倾摆额外所需横向净空（格）")
+        .defineInRange("wallClearanceHeadSwingReach", 0.18, 0.05, 0.50);
+    public static final DoubleValue WALL_CLEARANCE_MIN_THRESHOLD_CONFIG = BUILDER
+        .comment("顶墙最小可歪头比例阈值（剩余净空低于此比例视为完全顶死，直接归零防抖动）")
+        .defineInRange("wallClearanceMinThreshold", 0.08, 0.0, 0.30);
+    public static final BooleanValue RESET_PEEK_ON_GUI_OPEN_CONFIG = BUILDER
+        .comment("打开背包/改装台等 GUI 界面时自动平滑回正")
+        .define("resetPeekOnGuiOpen", true);
+
+    // --- Auto-Peek & Addon Synergy ---
+    public static final BooleanValue AUTO_PEEK_ENABLED_CONFIG = BUILDER
+        .comment("是否启用自动掩体探头总开关")
+        .define("autoPeekEnabled", true);
+    public static final BooleanValue AUTO_PEEK_REQUIRE_AIM_CONFIG = BUILDER
+        .comment("是否在开镜时允许自动侧头（检测 TaCZ 开镜进度）")
+        .define("autoPeekRequireAim", true);
+    public static final DoubleValue AUTO_PEEK_AIM_THRESHOLD_CONFIG = BUILDER
+        .comment("TaCZ 开镜进度触发自动侧头的阈值")
+        .defineInRange("autoPeekAimThreshold", 0.35, 0.1, 1.0);
+    public static final BooleanValue AUTO_PEEK_ALLOW_CROUCH_CONFIG = BUILDER
+        .comment("是否启用下蹲时触发自动侧头")
+        .define("autoPeekAllowCrouch", true);
+    public static final BooleanValue AUTO_PEEK_ALLOW_STANDING_CONFIG = BUILDER
+        .comment("是否启用站立时触发自动侧头")
+        .define("autoPeekAllowStanding", false);
+    public static final BooleanValue AUTO_PEEK_ALLOW_PRONE_CONFIG = BUILDER
+        .comment("是否启用趴下时触发自动侧头")
+        .define("autoPeekAllowProne", false);
+    public static final DoubleValue AUTO_PEEK_DETECT_DISTANCE_CONFIG = BUILDER
+        .comment("自动侧头前方掩体探测距离（格）")
+        .defineInRange("autoPeekDetectDistance", 0.72, 0.4, 1.5);
+    public static final IntValue AUTO_PEEK_CONFIRM_MS_CONFIG = BUILDER
+        .comment("自动侧头掩体确认延迟（毫秒）")
+        .defineInRange("autoPeekConfirmMs", 80, 0, 400);
+    public static final IntValue AUTO_PEEK_RELEASE_MS_CONFIG = BUILDER
+        .comment("自动侧头离开掩体回正延迟（毫秒）")
+        .defineInRange("autoPeekReleaseMs", 200, 0, 600);
+    public static final BooleanValue SUPPRESS_AUTO_PEEK_WHEN_GUN_TUCKED_CONFIG = BUILDER
+        .comment("TaCZ Additions 贴墙收枪时是否暂停自动侧头")
+        .define("suppressAutoPeekWhenGunTucked", false);
+
+    public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    // Baked fields with safe defaults for unit tests / pre-load access
+    public static PeekDynamics.SmoothingCurve smoothingCurve = PeekDynamics.SmoothingCurve.CRITICALLY_DAMPED;
+    public static PeekDynamics.ReturnCurveMode returnSmoothingCurve = PeekDynamics.ReturnCurveMode.FOLLOW_IN;
+    public static double peekInDurationSeconds = 0.18;
+    public static double peekOutDurationSeconds = 0.15;
+    public static double peekSwitchDurationMultiplier = 0.85;
+    public static double curveExponent = 1.0;
+    public static double curveOvershootStrength = 0.75;
+    public static double springDampingRatio = 0.95;
+    public static double velocityCarryOver = 0.85;
+    public static boolean frameRateIndependentVisual = true;
+
+    public static double leanAngle = 15.0;
+    public static double thirdPersonLeanAngle = 15.0;
+    public static double adsRollMultiplier = 0.85;
+    public static double crouchRollMultiplier = 0.90;
+    public static double proneRollMultiplier = 0.70;
+    public static double taczTweaksTiltGunRollMultiplier = 0.75;
+    public static double cameraArcDropAmount = 0.03;
+    public static PeekInputMode peekInputMode = PeekInputMode.HOLD;
+    public static HoldOverlapPriority holdOverlapPriority = HoldOverlapPriority.LATEST_KEY;
+    public static boolean dualPeekResets = false;
+    public static int inputBufferMs = 80;
+    public static WallSafeDisplacementMode wallSafeDisplacementMode = WallSafeDisplacementMode.ANCHORED_RETURN;
+    public static boolean wallClearanceLimitEnabled = true;
+    public static double wallClearanceMargin = 0.31;
+    public static double wallClearanceHeadSwingReach = 0.18;
+    public static double wallClearanceMinThreshold = 0.08;
+    public static boolean resetPeekOnGuiOpen = true;
+
+    public static boolean autoPeekEnabled = true;
+    public static boolean autoPeekRequireAim = true;
+    public static double autoPeekAimThreshold = 0.35;
+    public static boolean autoPeekAllowCrouch = true;
+    public static boolean autoPeekAllowStanding = false;
+    public static boolean autoPeekAllowProne = false;
+    public static double autoPeekDetectDistance = 0.72;
+    public static int autoPeekConfirmMs = 80;
+    public static int autoPeekReleaseMs = 200;
+    public static boolean suppressAutoPeekWhenGunTucked = false;
+
+    private Config() {
+    }
+
+    @SubscribeEvent
+    static void onLoad(ModConfigEvent event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            bake();
+        }
+    }
+
+    @SubscribeEvent
+    static void onReload(Reloading event) {
+        if (event.getConfig().getSpec() == SPEC) {
+            bake();
+        }
+    }
+
+    public static void bake() {
+        smoothingCurve = PeekDynamics.SmoothingCurve.fromId(SMOOTHING_CURVE_CONFIG.get());
+        returnSmoothingCurve = PeekDynamics.ReturnCurveMode.fromId(RETURN_SMOOTHING_CURVE_CONFIG.get());
+        peekInDurationSeconds = PEEK_IN_DURATION_CONFIG.get();
+        peekOutDurationSeconds = PEEK_OUT_DURATION_CONFIG.get();
+        peekSwitchDurationMultiplier = PEEK_SWITCH_DURATION_MULT_CONFIG.get();
+        curveExponent = CURVE_EXPONENT_CONFIG.get();
+        curveOvershootStrength = CURVE_OVERSHOOT_STRENGTH_CONFIG.get();
+        springDampingRatio = SPRING_DAMPING_RATIO_CONFIG.get();
+        velocityCarryOver = VELOCITY_CARRY_OVER_CONFIG.get();
+        frameRateIndependentVisual = FRAME_RATE_INDEPENDENT_VISUAL_CONFIG.get();
+
+        leanAngle = LEAN_ANGLE_CONFIG.get();
+        thirdPersonLeanAngle = THIRD_PERSON_LEAN_ANGLE_CONFIG.get();
+        adsRollMultiplier = ADS_ROLL_MULTIPLIER_CONFIG.get();
+        crouchRollMultiplier = CROUCH_ROLL_MULTIPLIER_CONFIG.get();
+        proneRollMultiplier = PRONE_ROLL_MULTIPLIER_CONFIG.get();
+        taczTweaksTiltGunRollMultiplier = TACZ_TWEAKS_TILT_GUN_ROLL_MULT_CONFIG.get();
+        cameraArcDropAmount = CAMERA_ARC_DROP_AMOUNT_CONFIG.get();
+        peekInputMode = PeekInputMode.fromId(PEEK_INPUT_MODE_CONFIG.get());
+        holdOverlapPriority = HoldOverlapPriority.fromId(HOLD_OVERLAP_PRIORITY_CONFIG.get());
+        dualPeekResets = DUAL_PEEK_RESETS_CONFIG.get();
+        inputBufferMs = INPUT_BUFFER_MS_CONFIG.get();
+        wallSafeDisplacementMode = WallSafeDisplacementMode.fromId(WALL_SAFE_DISPLACEMENT_MODE_CONFIG.get());
+        wallClearanceLimitEnabled = WALL_CLEARANCE_LIMIT_ENABLED_CONFIG.get();
+        wallClearanceMargin = WALL_CLEARANCE_MARGIN_CONFIG.get();
+        wallClearanceHeadSwingReach = WALL_CLEARANCE_HEAD_SWING_REACH_CONFIG.get();
+        wallClearanceMinThreshold = WALL_CLEARANCE_MIN_THRESHOLD_CONFIG.get();
+        resetPeekOnGuiOpen = RESET_PEEK_ON_GUI_OPEN_CONFIG.get();
+
+        autoPeekEnabled = AUTO_PEEK_ENABLED_CONFIG.get();
+        autoPeekRequireAim = AUTO_PEEK_REQUIRE_AIM_CONFIG.get();
+        autoPeekAimThreshold = AUTO_PEEK_AIM_THRESHOLD_CONFIG.get();
+        autoPeekAllowCrouch = AUTO_PEEK_ALLOW_CROUCH_CONFIG.get();
+        autoPeekAllowStanding = AUTO_PEEK_ALLOW_STANDING_CONFIG.get();
+        autoPeekAllowProne = AUTO_PEEK_ALLOW_PRONE_CONFIG.get();
+        autoPeekDetectDistance = AUTO_PEEK_DETECT_DISTANCE_CONFIG.get();
+        autoPeekConfirmMs = AUTO_PEEK_CONFIRM_MS_CONFIG.get();
+        autoPeekReleaseMs = AUTO_PEEK_RELEASE_MS_CONFIG.get();
+        suppressAutoPeekWhenGunTucked = SUPPRESS_AUTO_PEEK_WHEN_GUN_TUCKED_CONFIG.get();
+    }
+
+    public static void saveToSpecAndBake() {
+        if (!SPEC.isLoaded()) {
+            return;
+        }
+        SMOOTHING_CURVE_CONFIG.set(smoothingCurve.id);
+        RETURN_SMOOTHING_CURVE_CONFIG.set(returnSmoothingCurve.id);
+        PEEK_IN_DURATION_CONFIG.set(peekInDurationSeconds);
+        PEEK_OUT_DURATION_CONFIG.set(peekOutDurationSeconds);
+        PEEK_SWITCH_DURATION_MULT_CONFIG.set(peekSwitchDurationMultiplier);
+        CURVE_EXPONENT_CONFIG.set(curveExponent);
+        CURVE_OVERSHOOT_STRENGTH_CONFIG.set(curveOvershootStrength);
+        SPRING_DAMPING_RATIO_CONFIG.set(springDampingRatio);
+        VELOCITY_CARRY_OVER_CONFIG.set(velocityCarryOver);
+        FRAME_RATE_INDEPENDENT_VISUAL_CONFIG.set(frameRateIndependentVisual);
+
+        LEAN_ANGLE_CONFIG.set(leanAngle);
+        THIRD_PERSON_LEAN_ANGLE_CONFIG.set(thirdPersonLeanAngle);
+        ADS_ROLL_MULTIPLIER_CONFIG.set(adsRollMultiplier);
+        CROUCH_ROLL_MULTIPLIER_CONFIG.set(crouchRollMultiplier);
+        PRONE_ROLL_MULTIPLIER_CONFIG.set(proneRollMultiplier);
+        TACZ_TWEAKS_TILT_GUN_ROLL_MULT_CONFIG.set(taczTweaksTiltGunRollMultiplier);
+        CAMERA_ARC_DROP_AMOUNT_CONFIG.set(cameraArcDropAmount);
+        PEEK_INPUT_MODE_CONFIG.set(peekInputMode.id);
+        HOLD_OVERLAP_PRIORITY_CONFIG.set(holdOverlapPriority.id);
+        DUAL_PEEK_RESETS_CONFIG.set(dualPeekResets);
+        INPUT_BUFFER_MS_CONFIG.set(inputBufferMs);
+        WALL_SAFE_DISPLACEMENT_MODE_CONFIG.set(wallSafeDisplacementMode.id);
+        WALL_CLEARANCE_LIMIT_ENABLED_CONFIG.set(wallClearanceLimitEnabled);
+        WALL_CLEARANCE_MARGIN_CONFIG.set(wallClearanceMargin);
+        WALL_CLEARANCE_HEAD_SWING_REACH_CONFIG.set(wallClearanceHeadSwingReach);
+        WALL_CLEARANCE_MIN_THRESHOLD_CONFIG.set(wallClearanceMinThreshold);
+        RESET_PEEK_ON_GUI_OPEN_CONFIG.set(resetPeekOnGuiOpen);
+
+        AUTO_PEEK_ENABLED_CONFIG.set(autoPeekEnabled);
+        AUTO_PEEK_REQUIRE_AIM_CONFIG.set(autoPeekRequireAim);
+        AUTO_PEEK_AIM_THRESHOLD_CONFIG.set(autoPeekAimThreshold);
+        AUTO_PEEK_ALLOW_CROUCH_CONFIG.set(autoPeekAllowCrouch);
+        AUTO_PEEK_ALLOW_STANDING_CONFIG.set(autoPeekAllowStanding);
+        AUTO_PEEK_ALLOW_PRONE_CONFIG.set(autoPeekAllowProne);
+        AUTO_PEEK_DETECT_DISTANCE_CONFIG.set(autoPeekDetectDistance);
+        AUTO_PEEK_CONFIRM_MS_CONFIG.set(autoPeekConfirmMs);
+        AUTO_PEEK_RELEASE_MS_CONFIG.set(autoPeekReleaseMs);
+        SUPPRESS_AUTO_PEEK_WHEN_GUN_TUCKED_CONFIG.set(suppressAutoPeekWhenGunTucked);
+
+        SPEC.save();
+        bake();
+    }
+
+    public static boolean isToggleMode() {
+        return peekInputMode == PeekInputMode.TOGGLE;
+    }
+
+    public static PeekDynamics.Params buildDynamicsParams(float serverMinDurationSeconds) {
+        return new PeekDynamics.Params(
+            smoothingCurve,
+            returnSmoothingCurve,
+            (float) peekInDurationSeconds,
+            (float) peekOutDurationSeconds,
+            (float) peekSwitchDurationMultiplier,
+            Math.max(0.0F, serverMinDurationSeconds),
+            (float) springDampingRatio,
+            (float) velocityCarryOver,
+            (float) curveExponent,
+            (float) curveOvershootStrength
+        );
+    }
+
+    public static boolean reloadFromDisk() {
+        Path configPath = FMLPaths.CONFIGDIR.get().resolve("gd656peek-client.toml");
+        try {
+            Files.createDirectories(configPath.getParent());
+            try (CommentedFileConfig file = CommentedFileConfig.builder(configPath).sync().build()) {
+                file.load();
+                SPEC.setConfig(file);
+                bake();
+            }
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public enum PeekInputMode {
+        HOLD("hold"),
+        TOGGLE("toggle");
+
+        public final String id;
+
+        PeekInputMode(String id) {
+            this.id = id;
+        }
+
+        public static PeekInputMode fromId(String id) {
+            String normalized = id == null ? HOLD.id : id.toLowerCase(Locale.ROOT);
+            for (PeekInputMode value : values()) {
+                if (value.id.equals(normalized)) {
+                    return value;
+                }
+            }
+            return HOLD;
+        }
+
+        public static boolean isValid(String id) {
+            if (id == null) {
+                return false;
+            }
+            String normalized = id.toLowerCase(Locale.ROOT);
+            for (PeekInputMode value : values()) {
+                if (value.id.equals(normalized)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    public enum HoldOverlapPriority {
+        LATEST_KEY("latest_key"),
+        RESET_CENTER("reset_center"),
+        KEEP_CURRENT("keep_current");
+
+        public final String id;
+
+        HoldOverlapPriority(String id) {
+            this.id = id;
+        }
+
+        public static HoldOverlapPriority fromId(String id) {
+            String normalized = id == null ? LATEST_KEY.id : id.toLowerCase(Locale.ROOT);
+            for (HoldOverlapPriority value : values()) {
+                if (value.id.equals(normalized)) {
+                    return value;
+                }
+            }
+            return LATEST_KEY;
+        }
+
+        public static boolean isValid(String id) {
+            if (id == null) {
+                return false;
+            }
+            String normalized = id.toLowerCase(Locale.ROOT);
+            for (HoldOverlapPriority value : values()) {
+                if (value.id.equals(normalized)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    public enum WallSafeDisplacementMode {
+        ANCHORED_RETURN("anchored_return"),
+        CAMERA_RELATIVE("camera_relative"),
+        LEGACY("legacy");
+
+        public final String id;
+
+        WallSafeDisplacementMode(String id) {
+            this.id = id;
+        }
+
+        public static WallSafeDisplacementMode fromId(String id) {
+            String normalized = id == null ? ANCHORED_RETURN.id : id.toLowerCase(Locale.ROOT);
+            for (WallSafeDisplacementMode value : values()) {
+                if (value.id.equals(normalized)) {
+                    return value;
+                }
+            }
+            return ANCHORED_RETURN;
+        }
+
+        public static boolean isValid(String id) {
+            if (id == null) {
+                return false;
+            }
+            String normalized = id.toLowerCase(Locale.ROOT);
+            for (WallSafeDisplacementMode value : values()) {
+                if (value.id.equals(normalized)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+}
