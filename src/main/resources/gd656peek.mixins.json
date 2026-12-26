@@ -11,7 +11,8 @@
     "taczadditions.GunTuckMathMixin"
   ],
   "client": [
-    "client.CameraMixin"
+    "client.CameraMixin",
+    "taczadvanced.TaczAdvancedEventsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class Gd656peekMixinPlugin implements IMixinConfigPlugin {
     private static final String TACZ_PREFIX = "org.mods.gd656peek.mixin.tacz.";
     private static final String TACZ_ADDITIONS_PREFIX = "org.mods.gd656peek.mixin.taczadditions.";
+    private static final String TACZ_ADVANCED_PREFIX = "org.mods.gd656peek.mixin.taczadvanced.";
 
     public void onLoad(String mixinPackage) {
     }
@@ -24,6 +25,9 @@ public final class Gd656peekMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.startsWith(TACZ_ADDITIONS_PREFIX)) {
             return isModLoaded("taczadditions");
+        }
+        if (mixinClassName.startsWith(TACZ_ADVANCED_PREFIX)) {
+            return isModLoaded("taczadvanced");
         }
         return true;
     }
