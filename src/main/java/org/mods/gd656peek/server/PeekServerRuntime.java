@@ -188,12 +188,11 @@ public final class PeekServerRuntime {
 
         float duration = Math.max(0.0F, (float) ServerConfig.peekDurationSeconds);
         PeekDynamics.Params params = new PeekDynamics.Params(
-            PeekDynamics.SmoothingCurve.CRITICALLY_DAMPED,
+            Math.max(0.18F, duration),
+            Math.max(0.15F, duration * 0.85F),
+            0.90F,
             duration,
-            duration * 0.85F,
-            0.85F,
-            duration,
-            0.95F,
+            0.90F,
             0.85F
         );
 

@@ -24,49 +24,22 @@ import net.minecraftforge.fml.loading.FMLPaths;
 public final class Config {
     private static final Builder BUILDER = new Builder();
 
-    // --- Smoothness & Feel ---
-    public static final ConfigValue<String> FEEL_PRESET_CONFIG = BUILDER
-        .comment("一键歪头手感预设：arena_breakout / r6s_quick_peek / spring_whip / cinema_silky / pubg_steady / heavy_milsim / custom")
-        .define(
-            "feelPreset",
-            PeekFeelPreset.ARENA_BREAKOUT.id,
-            v -> v instanceof String s && PeekFeelPreset.isValid(s)
-        );
-    public static final ConfigValue<String> SMOOTHING_CURVE_CONFIG = BUILDER
-        .comment("侧头探出/换向平滑曲线：critically_damped / double_damped / spring_overshoot / sine_in_out / smootherstep / ease_out_cubic / ease_out_quint / ease_out_back / exponential / linear")
-        .define(
-            "smoothingCurve",
-            PeekDynamics.SmoothingCurve.CRITICALLY_DAMPED.id,
-            v -> v instanceof String s && PeekDynamics.SmoothingCurve.isValid(s)
-        );
-    public static final ConfigValue<String> RETURN_SMOOTHING_CURVE_CONFIG = BUILDER
-        .comment("回正独立平滑曲线：follow_in（跟随探出曲线）或任选 10 种曲线之一")
-        .define(
-            "returnSmoothingCurve",
-            PeekDynamics.ReturnCurveMode.FOLLOW_IN.id,
-            v -> v instanceof String s && PeekDynamics.ReturnCurveMode.isValid(s)
-        );
+    // --- Smoothness & Feel (Pure C2 Double-Damped "Cinema Silky") ---
     public static final DoubleValue PEEK_IN_DURATION_CONFIG = BUILDER
-        .comment("探出动画耗时（秒）")
-        .defineInRange("peekInDurationSeconds", 0.18, 0.02, 1.50);
+        .comment("探出动画耗时（秒，默认 0.28 秒超丝滑）")
+        .defineInRange("peekInDurationSeconds", 0.28, 0.02, 1.50);
     public static final DoubleValue PEEK_OUT_DURATION_CONFIG = BUILDER
-        .comment("回正动画耗时（秒）")
-        .defineInRange("peekOutDurationSeconds", 0.15, 0.02, 1.50);
+        .comment("回正动画耗时（秒，默认 0.24 秒）")
+        .defineInRange("peekOutDurationSeconds", 0.24, 0.02, 1.50);
     public static final DoubleValue PEEK_SWITCH_DURATION_MULT_CONFIG = BUILDER
         .comment("连续 Q<->E 跨侧直切耗时倍率")
-        .defineInRange("peekSwitchDurationMultiplier", 0.85, 0.40, 2.00);
+        .defineInRange("peekSwitchDurationMultiplier", 0.95, 0.40, 2.00);
     public static final DoubleValue CURVE_EXPONENT_CONFIG = BUILDER
-        .comment("曲线张力/陡峭度（0.50~2.00；>1 起步更迅捷，<1 起步更柔和，1.0 为标准形状）")
-        .defineInRange("curveExponent", 1.0, 0.50, 2.00);
-    public static final DoubleValue CURVE_OVERSHOOT_STRENGTH_CONFIG = BUILDER
-        .comment("过冲回弹强度（0.0~2.0；控制 ease_out_back 与 spring_overshoot 的回弹幅度）")
-        .defineInRange("curveOvershootStrength", 0.85, 0.0, 2.0);
-    public static final DoubleValue SPRING_DAMPING_RATIO_CONFIG = BUILDER
-        .comment("弹簧阻尼比（0.30~1.50，越小微回弹越明显，默认 0.58 具有清晰战术回弹感）")
-        .defineInRange("springDampingRatio", 0.58, 0.30, 1.50);
+        .comment("双级阻尼丝滑张力（0.50~2.00；默认 0.80 电影级奶油顺滑，>1 更迅捷）")
+        .defineInRange("curveExponent", 0.80, 0.50, 2.00);
     public static final DoubleValue VELOCITY_CARRY_OVER_CONFIG = BUILDER
         .comment("连续 Q<->E 惯性速度保留系数（0.0~1.0）")
-        .defineInRange("velocityCarryOver", 0.85, 0.0, 1.0);
+        .defineInRange("velocityCarryOver", 0.95, 0.0, 1.0);
     public static final BooleanValue FRAME_RATE_INDEPENDENT_VISUAL_CONFIG = BUILDER
         .comment("是否启用渲染帧级高刷视觉平滑（144Hz/240Hz 丝滑）")
         .define("frameRateIndependentVisual", true);
@@ -74,7 +47,7 @@ public final class Config {
     // --- Camera & Controls ---
     public static final DoubleValue LEAN_ANGLE_CONFIG = BUILDER
         .comment("第一人称最大侧头角度（度）")
-        .defineInRange("leanAngle", 15.0, 0.0, 30.0);
+        .defineInRange("leanAngle", 13.5, 0.0, 30.0);
     public static final DoubleValue THIRD_PERSON_LEAN_ANGLE_CONFIG = BUILDER
         .comment("第三人称角色模型侧倾角度（度；默认仅模型侧倾不歪镜头）")
         .defineInRange("thirdPersonLeanAngle", 15.0, 0.0, 30.0);
@@ -99,7 +72,7 @@ public final class Config {
         );
     public static final DoubleValue ADS_ROLL_MULTIPLIER_CONFIG = BUILDER
         .comment("TaCZ 开镜状态镜头滚转倍率（按开镜进度连续插值）")
-        .defineInRange("adsRollMultiplier", 0.85, 0.2, 1.5);
+        .defineInRange("adsRollMultiplier", 0.80, 0.2, 1.5);
     public static final DoubleValue CROUCH_ROLL_MULTIPLIER_CONFIG = BUILDER
         .comment("潜行状态镜头滚转倍率")
         .defineInRange("crouchRollMultiplier", 0.90, 0.2, 1.5);
@@ -111,7 +84,7 @@ public final class Config {
         .defineInRange("taczTweaksTiltGunRollMultiplier", 0.75, 0.0, 1.5);
     public static final DoubleValue CAMERA_ARC_DROP_AMOUNT_CONFIG = BUILDER
         .comment("侧头时镜头自然弧线下沉量（格）")
-        .defineInRange("cameraArcDropAmount", 0.03, 0.0, 0.15);
+        .defineInRange("cameraArcDropAmount", 0.035, 0.0, 0.15);
     public static final ConfigValue<String> PEEK_INPUT_MODE_CONFIG = BUILDER
         .comment("探头切换模式，可选值：hold（长按）、toggle（切换）")
         .define("peekInputMode", PeekInputMode.HOLD.id, v -> v instanceof String s && PeekInputMode.isValid(s));
@@ -186,30 +159,25 @@ public final class Config {
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     // Baked fields with safe defaults for unit tests / pre-load access
-    public static PeekFeelPreset feelPreset = PeekFeelPreset.ARENA_BREAKOUT;
-    public static PeekDynamics.SmoothingCurve smoothingCurve = PeekDynamics.SmoothingCurve.EASE_OUT_BACK;
-    public static PeekDynamics.ReturnCurveMode returnSmoothingCurve = PeekDynamics.ReturnCurveMode.FOLLOW_IN;
-    public static double peekInDurationSeconds = 0.18;
-    public static double peekOutDurationSeconds = 0.15;
-    public static double peekSwitchDurationMultiplier = 0.85;
-    public static double curveExponent = 1.0;
-    public static double curveOvershootStrength = 0.85;
-    public static double springDampingRatio = 0.58;
-    public static double velocityCarryOver = 0.85;
+    public static double peekInDurationSeconds = 0.28;
+    public static double peekOutDurationSeconds = 0.24;
+    public static double peekSwitchDurationMultiplier = 0.95;
+    public static double curveExponent = 0.80;
+    public static double velocityCarryOver = 0.95;
     public static boolean frameRateIndependentVisual = true;
 
-    public static double leanAngle = 15.0;
+    public static double leanAngle = 13.5;
     public static double thirdPersonLeanAngle = 15.0;
     public static boolean thirdPersonCameraRollEnabled = false;
     public static boolean shoulderSurfingSyncEnabled = true;
     public static boolean shoulderSurfingAimPointSync = true;
     public static double shoulderSurfingExtraOffset = 0.45;
     public static ShoulderSurfingReturnMode shoulderSurfingReturnMode = ShoulderSurfingReturnMode.KEEP_SWAPPED_SHOULDER;
-    public static double adsRollMultiplier = 0.85;
+    public static double adsRollMultiplier = 0.80;
     public static double crouchRollMultiplier = 0.90;
     public static double proneRollMultiplier = 0.70;
     public static double taczTweaksTiltGunRollMultiplier = 0.75;
-    public static double cameraArcDropAmount = 0.03;
+    public static double cameraArcDropAmount = 0.035;
     public static PeekInputMode peekInputMode = PeekInputMode.HOLD;
     public static HoldOverlapPriority holdOverlapPriority = HoldOverlapPriority.LATEST_KEY;
     public static boolean dualPeekResets = false;
@@ -250,15 +218,10 @@ public final class Config {
     }
 
     public static void bake() {
-        feelPreset = PeekFeelPreset.fromId(FEEL_PRESET_CONFIG.get());
-        smoothingCurve = PeekDynamics.SmoothingCurve.fromId(SMOOTHING_CURVE_CONFIG.get());
-        returnSmoothingCurve = PeekDynamics.ReturnCurveMode.fromId(RETURN_SMOOTHING_CURVE_CONFIG.get());
         peekInDurationSeconds = PEEK_IN_DURATION_CONFIG.get();
         peekOutDurationSeconds = PEEK_OUT_DURATION_CONFIG.get();
         peekSwitchDurationMultiplier = PEEK_SWITCH_DURATION_MULT_CONFIG.get();
         curveExponent = CURVE_EXPONENT_CONFIG.get();
-        curveOvershootStrength = CURVE_OVERSHOOT_STRENGTH_CONFIG.get();
-        springDampingRatio = SPRING_DAMPING_RATIO_CONFIG.get();
         velocityCarryOver = VELOCITY_CARRY_OVER_CONFIG.get();
         frameRateIndependentVisual = FRAME_RATE_INDEPENDENT_VISUAL_CONFIG.get();
 
@@ -295,27 +258,16 @@ public final class Config {
         autoPeekConfirmMs = AUTO_PEEK_CONFIRM_MS_CONFIG.get();
         autoPeekReleaseMs = AUTO_PEEK_RELEASE_MS_CONFIG.get();
         suppressAutoPeekWhenGunTucked = SUPPRESS_AUTO_PEEK_WHEN_GUN_TUCKED_CONFIG.get();
-        if (feelPreset.isBuiltIn()) {
-            feelPreset.applyToClientConfig();
-        }
     }
 
     public static void saveToSpecAndBake() {
-        if (feelPreset.isBuiltIn()) {
-            feelPreset.applyToClientConfig();
-        }
         writeAllToDisk();
         if (SPEC.isLoaded()) {
             try {
-                FEEL_PRESET_CONFIG.set(feelPreset.id);
-                SMOOTHING_CURVE_CONFIG.set(smoothingCurve.id);
-                RETURN_SMOOTHING_CURVE_CONFIG.set(returnSmoothingCurve.id);
                 PEEK_IN_DURATION_CONFIG.set(peekInDurationSeconds);
                 PEEK_OUT_DURATION_CONFIG.set(peekOutDurationSeconds);
                 PEEK_SWITCH_DURATION_MULT_CONFIG.set(peekSwitchDurationMultiplier);
                 CURVE_EXPONENT_CONFIG.set(curveExponent);
-                CURVE_OVERSHOOT_STRENGTH_CONFIG.set(curveOvershootStrength);
-                SPRING_DAMPING_RATIO_CONFIG.set(springDampingRatio);
                 VELOCITY_CARRY_OVER_CONFIG.set(velocityCarryOver);
                 FRAME_RATE_INDEPENDENT_VISUAL_CONFIG.set(frameRateIndependentVisual);
 
@@ -371,15 +323,10 @@ public final class Config {
                 if (Files.exists(configPath)) {
                     file.load();
                 }
-                file.set("feelPreset", feelPreset.id);
-                file.set("smoothingCurve", smoothingCurve.id);
-                file.set("returnSmoothingCurve", returnSmoothingCurve.id);
                 file.set("peekInDurationSeconds", peekInDurationSeconds);
                 file.set("peekOutDurationSeconds", peekOutDurationSeconds);
                 file.set("peekSwitchDurationMultiplier", peekSwitchDurationMultiplier);
                 file.set("curveExponent", curveExponent);
-                file.set("curveOvershootStrength", curveOvershootStrength);
-                file.set("springDampingRatio", springDampingRatio);
                 file.set("velocityCarryOver", velocityCarryOver);
                 file.set("frameRateIndependentVisual", frameRateIndependentVisual);
 
@@ -436,16 +383,12 @@ public final class Config {
 
     public static PeekDynamics.Params buildDynamicsParams(float serverMinDurationSeconds) {
         return new PeekDynamics.Params(
-            smoothingCurve,
-            returnSmoothingCurve,
             (float) peekInDurationSeconds,
             (float) peekOutDurationSeconds,
             (float) peekSwitchDurationMultiplier,
             Math.max(0.0F, serverMinDurationSeconds),
-            (float) springDampingRatio,
             (float) velocityCarryOver,
-            (float) curveExponent,
-            (float) curveOvershootStrength
+            (float) curveExponent
         );
     }
 
@@ -460,15 +403,10 @@ public final class Config {
                 if (Files.exists(configPath)) {
                     file.load();
                 }
-                feelPreset = PeekFeelPreset.fromId(readString(file, "feelPreset", feelPreset.id));
-                smoothingCurve = PeekDynamics.SmoothingCurve.fromId(readString(file, "smoothingCurve", smoothingCurve.id));
-                returnSmoothingCurve = PeekDynamics.ReturnCurveMode.fromId(readString(file, "returnSmoothingCurve", returnSmoothingCurve.id));
                 peekInDurationSeconds = readDouble(file, "peekInDurationSeconds", peekInDurationSeconds, 0.02, 1.50);
                 peekOutDurationSeconds = readDouble(file, "peekOutDurationSeconds", peekOutDurationSeconds, 0.02, 1.50);
                 peekSwitchDurationMultiplier = readDouble(file, "peekSwitchDurationMultiplier", peekSwitchDurationMultiplier, 0.40, 2.00);
                 curveExponent = readDouble(file, "curveExponent", curveExponent, 0.50, 2.00);
-                curveOvershootStrength = readDouble(file, "curveOvershootStrength", curveOvershootStrength, 0.0, 2.0);
-                springDampingRatio = readDouble(file, "springDampingRatio", springDampingRatio, 0.30, 1.50);
                 velocityCarryOver = readDouble(file, "velocityCarryOver", velocityCarryOver, 0.0, 1.0);
                 frameRateIndependentVisual = readBool(file, "frameRateIndependentVisual", frameRateIndependentVisual);
 
@@ -507,9 +445,6 @@ public final class Config {
                 autoPeekConfirmMs = readInt(file, "autoPeekConfirmMs", autoPeekConfirmMs, 0, 400);
                 autoPeekReleaseMs = readInt(file, "autoPeekReleaseMs", autoPeekReleaseMs, 0, 600);
                 suppressAutoPeekWhenGunTucked = readBool(file, "suppressAutoPeekWhenGunTucked", suppressAutoPeekWhenGunTucked);
-                if (feelPreset.isBuiltIn()) {
-                    feelPreset.applyToClientConfig();
-                }
             }
             return true;
         } catch (Exception ignored) {

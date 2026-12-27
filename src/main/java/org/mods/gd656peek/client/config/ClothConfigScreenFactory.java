@@ -9,8 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import org.mods.gd656peek.Config;
-import org.mods.gd656peek.PeekDynamics;
-import org.mods.gd656peek.PeekFeelPreset;
 import org.mods.gd656peek.PeekRestrictions;
 import org.mods.gd656peek.ServerConfig;
 import org.mods.gd656peek.client.PeekHandler;
@@ -40,22 +38,9 @@ public final class ClothConfigScreenFactory {
         ConfigEntryBuilder entry = builder.entryBuilder();
 
         // ============================================================
-        // Tab 1: Handfeel & Presets (Clean top-level + collapsible advanced tuning)
+        // Tab 1: Smooth Feel & Core Controls (Pure C2 Double-Damped)
         // ============================================================
         ConfigCategory feelCat = builder.getOrCreateCategory(Component.translatable("gd656peek.config.tab.feel"));
-
-        feelCat.addEntry(
-            entry.startEnumSelector(
-                    Component.translatable("gd656peek.config.feelPreset"),
-                    PeekFeelPreset.class,
-                    Config.feelPreset
-                )
-                .setDefaultValue(PeekFeelPreset.ARENA_BREAKOUT)
-                .setEnumNameProvider(v -> Component.translatable("gd656peek.enum.preset." + ((PeekFeelPreset) v).id))
-                .setTooltip(Component.translatable("gd656peek.config.feelPreset.tooltip"))
-                .setSaveConsumer(v -> Config.feelPreset = v)
-                .build()
-        );
 
         feelCat.addEntry(
             entry.startEnumSelector(
@@ -71,6 +56,36 @@ public final class ClothConfigScreenFactory {
         );
 
         feelCat.addEntry(
+            entry.startDoubleField(Component.translatable("gd656peek.config.leanAngle"), Config.leanAngle)
+                .setDefaultValue(13.5)
+                .setMin(0.0)
+                .setMax(30.0)
+                .setTooltip(Component.translatable("gd656peek.config.leanAngle.tooltip"))
+                .setSaveConsumer(v -> Config.leanAngle = v)
+                .build()
+        );
+
+        feelCat.addEntry(
+            entry.startDoubleField(Component.translatable("gd656peek.config.peekInDurationSeconds"), Config.peekInDurationSeconds)
+                .setDefaultValue(0.28)
+                .setMin(0.02)
+                .setMax(1.50)
+                .setTooltip(Component.translatable("gd656peek.config.peekInDurationSeconds.tooltip"))
+                .setSaveConsumer(v -> Config.peekInDurationSeconds = v)
+                .build()
+        );
+
+        feelCat.addEntry(
+            entry.startDoubleField(Component.translatable("gd656peek.config.peekOutDurationSeconds"), Config.peekOutDurationSeconds)
+                .setDefaultValue(0.24)
+                .setMin(0.02)
+                .setMax(1.50)
+                .setTooltip(Component.translatable("gd656peek.config.peekOutDurationSeconds.tooltip"))
+                .setSaveConsumer(v -> Config.peekOutDurationSeconds = v)
+                .build()
+        );
+
+        feelCat.addEntry(
             entry.startBooleanToggle(Component.translatable("gd656peek.config.frameRateIndependentVisual"), Config.frameRateIndependentVisual)
                 .setDefaultValue(true)
                 .setTooltip(Component.translatable("gd656peek.config.frameRateIndependentVisual.tooltip"))
@@ -80,53 +95,11 @@ public final class ClothConfigScreenFactory {
 
         SubCategoryBuilder advancedFeel = entry.startSubCategory(
             Component.translatable("gd656peek.config.sub.advanced_curve")
-        ).setExpanded(Config.feelPreset == PeekFeelPreset.CUSTOM);
+        ).setExpanded(false);
 
         advancedFeel.add(
-            entry.startEnumSelector(
-                    Component.translatable("gd656peek.config.smoothingCurve"),
-                    PeekDynamics.SmoothingCurve.class,
-                    Config.smoothingCurve
-                )
-                .setDefaultValue(PeekDynamics.SmoothingCurve.EASE_OUT_BACK)
-                .setEnumNameProvider(v -> Component.translatable("gd656peek.enum.curve." + ((PeekDynamics.SmoothingCurve) v).id))
-                .setTooltip(Component.translatable("gd656peek.config.smoothingCurve.tooltip"))
-                .setSaveConsumer(v -> Config.smoothingCurve = v)
-                .build()
-        );
-        advancedFeel.add(
-            entry.startEnumSelector(
-                    Component.translatable("gd656peek.config.returnSmoothingCurve"),
-                    PeekDynamics.ReturnCurveMode.class,
-                    Config.returnSmoothingCurve
-                )
-                .setDefaultValue(PeekDynamics.ReturnCurveMode.CRITICALLY_DAMPED)
-                .setEnumNameProvider(v -> Component.translatable("gd656peek.enum.return_curve." + ((PeekDynamics.ReturnCurveMode) v).id))
-                .setTooltip(Component.translatable("gd656peek.config.returnSmoothingCurve.tooltip"))
-                .setSaveConsumer(v -> Config.returnSmoothingCurve = v)
-                .build()
-        );
-        advancedFeel.add(
-            entry.startDoubleField(Component.translatable("gd656peek.config.peekInDurationSeconds"), Config.peekInDurationSeconds)
-                .setDefaultValue(0.22)
-                .setMin(0.02)
-                .setMax(1.50)
-                .setTooltip(Component.translatable("gd656peek.config.peekInDurationSeconds.tooltip"))
-                .setSaveConsumer(v -> Config.peekInDurationSeconds = v)
-                .build()
-        );
-        advancedFeel.add(
-            entry.startDoubleField(Component.translatable("gd656peek.config.peekOutDurationSeconds"), Config.peekOutDurationSeconds)
-                .setDefaultValue(0.18)
-                .setMin(0.02)
-                .setMax(1.50)
-                .setTooltip(Component.translatable("gd656peek.config.peekOutDurationSeconds.tooltip"))
-                .setSaveConsumer(v -> Config.peekOutDurationSeconds = v)
-                .build()
-        );
-        advancedFeel.add(
             entry.startDoubleField(Component.translatable("gd656peek.config.peekSwitchDurationMultiplier"), Config.peekSwitchDurationMultiplier)
-                .setDefaultValue(0.90)
+                .setDefaultValue(0.95)
                 .setMin(0.40)
                 .setMax(2.00)
                 .setTooltip(Component.translatable("gd656peek.config.peekSwitchDurationMultiplier.tooltip"))
@@ -135,7 +108,7 @@ public final class ClothConfigScreenFactory {
         );
         advancedFeel.add(
             entry.startDoubleField(Component.translatable("gd656peek.config.curveExponent"), Config.curveExponent)
-                .setDefaultValue(0.95)
+                .setDefaultValue(0.80)
                 .setMin(0.50)
                 .setMax(2.00)
                 .setTooltip(Component.translatable("gd656peek.config.curveExponent.tooltip"))
@@ -143,26 +116,8 @@ public final class ClothConfigScreenFactory {
                 .build()
         );
         advancedFeel.add(
-            entry.startDoubleField(Component.translatable("gd656peek.config.curveOvershootStrength"), Config.curveOvershootStrength)
-                .setDefaultValue(1.15)
-                .setMin(0.0)
-                .setMax(2.0)
-                .setTooltip(Component.translatable("gd656peek.config.curveOvershootStrength.tooltip"))
-                .setSaveConsumer(v -> Config.curveOvershootStrength = v)
-                .build()
-        );
-        advancedFeel.add(
-            entry.startDoubleField(Component.translatable("gd656peek.config.springDampingRatio"), Config.springDampingRatio)
-                .setDefaultValue(0.62)
-                .setMin(0.30)
-                .setMax(1.50)
-                .setTooltip(Component.translatable("gd656peek.config.springDampingRatio.tooltip"))
-                .setSaveConsumer(v -> Config.springDampingRatio = v)
-                .build()
-        );
-        advancedFeel.add(
             entry.startDoubleField(Component.translatable("gd656peek.config.velocityCarryOver"), Config.velocityCarryOver)
-                .setDefaultValue(0.85)
+                .setDefaultValue(0.95)
                 .setMin(0.0)
                 .setMax(1.0)
                 .setTooltip(Component.translatable("gd656peek.config.velocityCarryOver.tooltip"))
@@ -170,17 +125,8 @@ public final class ClothConfigScreenFactory {
                 .build()
         );
         advancedFeel.add(
-            entry.startDoubleField(Component.translatable("gd656peek.config.leanAngle"), Config.leanAngle)
-                .setDefaultValue(15.0)
-                .setMin(0.0)
-                .setMax(30.0)
-                .setTooltip(Component.translatable("gd656peek.config.leanAngle.tooltip"))
-                .setSaveConsumer(v -> Config.leanAngle = v)
-                .build()
-        );
-        advancedFeel.add(
             entry.startDoubleField(Component.translatable("gd656peek.config.adsRollMultiplier"), Config.adsRollMultiplier)
-                .setDefaultValue(0.82)
+                .setDefaultValue(0.80)
                 .setMin(0.2)
                 .setMax(1.5)
                 .setTooltip(Component.translatable("gd656peek.config.adsRollMultiplier.tooltip"))
@@ -189,7 +135,7 @@ public final class ClothConfigScreenFactory {
         );
         advancedFeel.add(
             entry.startDoubleField(Component.translatable("gd656peek.config.cameraArcDropAmount"), Config.cameraArcDropAmount)
-                .setDefaultValue(0.045)
+                .setDefaultValue(0.035)
                 .setMin(0.0)
                 .setMax(0.15)
                 .setTooltip(Component.translatable("gd656peek.config.cameraArcDropAmount.tooltip"))

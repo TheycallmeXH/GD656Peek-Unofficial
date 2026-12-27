@@ -83,16 +83,12 @@ public final class PeekHandler {
     private static final PeekDynamics.Channel VISUAL_POSTURE_ROLL_CHANNEL = new PeekDynamics.Channel();
     private static final PeekDynamics.Channel VISUAL_POSTURE_OFFSET_CHANNEL = new PeekDynamics.Channel();
     private static final PeekDynamics.Params POSTURE_SMOOTH_PARAMS = new PeekDynamics.Params(
-        PeekDynamics.SmoothingCurve.CRITICALLY_DAMPED,
-        PeekDynamics.ReturnCurveMode.CRITICALLY_DAMPED,
         0.14F,
         0.14F,
         1.0F,
         0.0F,
-        1.0F,
         0.0F,
-        1.0F,
-        0.0F
+        1.0F
     );
     private static long lastFrameNanos = 0L;
 
@@ -605,12 +601,11 @@ public final class PeekHandler {
             return;
         }
         PeekDynamics.Params remoteParams = new PeekDynamics.Params(
-            PeekDynamics.SmoothingCurve.CRITICALLY_DAMPED,
-            0.12F,
-            0.12F,
-            0.85F,
+            0.14F,
+            0.14F,
+            0.90F,
             0.0F,
-            0.95F,
+            0.90F,
             0.85F
         );
         for (RemotePeekState state : REMOTE_STATES.values()) {
