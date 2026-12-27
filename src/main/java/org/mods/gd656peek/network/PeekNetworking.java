@@ -19,7 +19,7 @@ import org.mods.gd656peek.compat.parcool.ParCoolCompat;
 import org.mods.gd656peek.server.PeekServerRuntime;
 
 public final class PeekNetworking {
-    private static final String PROTOCOL = "8";
+    private static final String PROTOCOL = "9";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation("gd656peek", "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals
     );
@@ -208,6 +208,10 @@ public final class PeekNetworking {
             boolean allowMounted = buffer.readBoolean();
             boolean allowFlying = buffer.readBoolean();
             boolean disableSpectator = buffer.readBoolean();
+            boolean cornerBraceEnabled = buffer.readBoolean();
+            boolean cornerBraceRequireCover = buffer.readBoolean();
+            float cornerBracePitchMult = buffer.readFloat();
+            float cornerBraceYawMult = buffer.readFloat();
 
             return new ServerConfigPacket(
                 new ServerConfig.Snapshot(
@@ -228,7 +232,11 @@ public final class PeekNetworking {
                     allowAirborne,
                     allowMounted,
                     allowFlying,
-                    disableSpectator
+                    disableSpectator,
+                    cornerBraceEnabled,
+                    cornerBraceRequireCover,
+                    cornerBracePitchMult,
+                    cornerBraceYawMult
                 )
             );
         }
@@ -252,6 +260,10 @@ public final class PeekNetworking {
             buffer.writeBoolean(this.snapshot.allowPeekWhenMounted);
             buffer.writeBoolean(this.snapshot.allowPeekWhenFlying);
             buffer.writeBoolean(this.snapshot.disablePeekInSpectatorMode);
+            buffer.writeBoolean(this.snapshot.cornerBraceRecoilEnabled);
+            buffer.writeBoolean(this.snapshot.cornerBraceRequireCover);
+            buffer.writeFloat(this.snapshot.cornerBracePitchRecoilMultiplier);
+            buffer.writeFloat(this.snapshot.cornerBraceYawRecoilMultiplier);
         }
     }
 }

@@ -89,6 +89,18 @@ public final class ServerConfig {
     public static final BooleanValue DISABLE_PEEK_IN_SPECTATOR_MODE_CONFIG = BUILDER
         .comment("是否在旁观者模式禁用 Peek")
         .define("disablePeekInSpectatorMode", true);
+    public static final BooleanValue CORNER_BRACE_RECOIL_ENABLED_CONFIG = BUILDER
+        .comment("是否启用墙角架枪射击减后坐力增益（TaCZ）")
+        .define("cornerBraceRecoilEnabled", true);
+    public static final BooleanValue CORNER_BRACE_REQUIRE_COVER_CONFIG = BUILDER
+        .comment("墙角架枪增益是否要求贴近墙角/掩体（默认开启：仅倚靠墙角探头时生效，空地歪头不生效）")
+        .define("cornerBraceRequireCover", true);
+    public static final DoubleValue CORNER_BRACE_PITCH_RECOIL_MULT_CONFIG = BUILDER
+        .comment("墙角架枪垂直后坐力倍率（0.30~1.00；默认 0.82，即降低 18% 垂直后坐力）")
+        .defineInRange("cornerBracePitchRecoilMultiplier", 0.82, 0.30, 1.00);
+    public static final DoubleValue CORNER_BRACE_YAW_RECOIL_MULT_CONFIG = BUILDER
+        .comment("墙角架枪水平后坐力倍率（0.30~1.00；默认 0.80，即降低 20% 水平后坐力）")
+        .defineInRange("cornerBraceYawRecoilMultiplier", 0.80, 0.30, 1.00);
 
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
@@ -111,6 +123,10 @@ public final class ServerConfig {
     public static boolean allowPeekWhenMounted = false;
     public static boolean allowPeekWhenFlying = false;
     public static boolean disablePeekInSpectatorMode = true;
+    public static boolean cornerBraceRecoilEnabled = true;
+    public static boolean cornerBraceRequireCover = true;
+    public static double cornerBracePitchRecoilMultiplier = 0.82;
+    public static double cornerBraceYawRecoilMultiplier = 0.80;
 
     private ServerConfig() {
     }
@@ -134,6 +150,10 @@ public final class ServerConfig {
         allowPeekWhenMounted = ALLOW_PEEK_WHEN_MOUNTED_CONFIG.get();
         allowPeekWhenFlying = ALLOW_PEEK_WHEN_FLYING_CONFIG.get();
         disablePeekInSpectatorMode = DISABLE_PEEK_IN_SPECTATOR_MODE_CONFIG.get();
+        cornerBraceRecoilEnabled = CORNER_BRACE_RECOIL_ENABLED_CONFIG.get();
+        cornerBraceRequireCover = CORNER_BRACE_REQUIRE_COVER_CONFIG.get();
+        cornerBracePitchRecoilMultiplier = CORNER_BRACE_PITCH_RECOIL_MULT_CONFIG.get();
+        cornerBraceYawRecoilMultiplier = CORNER_BRACE_YAW_RECOIL_MULT_CONFIG.get();
     }
 
     public static void saveToSpecAndBake() {
@@ -158,6 +178,10 @@ public final class ServerConfig {
                 ALLOW_PEEK_WHEN_MOUNTED_CONFIG.set(allowPeekWhenMounted);
                 ALLOW_PEEK_WHEN_FLYING_CONFIG.set(allowPeekWhenFlying);
                 DISABLE_PEEK_IN_SPECTATOR_MODE_CONFIG.set(disablePeekInSpectatorMode);
+                CORNER_BRACE_RECOIL_ENABLED_CONFIG.set(cornerBraceRecoilEnabled);
+                CORNER_BRACE_REQUIRE_COVER_CONFIG.set(cornerBraceRequireCover);
+                CORNER_BRACE_PITCH_RECOIL_MULT_CONFIG.set(cornerBracePitchRecoilMultiplier);
+                CORNER_BRACE_YAW_RECOIL_MULT_CONFIG.set(cornerBraceYawRecoilMultiplier);
                 SPEC.save();
             } catch (IllegalStateException ignored) {
                 // Backing Forge FileConfig was closed or detached; disk TOML is already persisted cleanly.
@@ -194,6 +218,10 @@ public final class ServerConfig {
                 file.set("allowPeekWhenMounted", allowPeekWhenMounted);
                 file.set("allowPeekWhenFlying", allowPeekWhenFlying);
                 file.set("disablePeekInSpectatorMode", disablePeekInSpectatorMode);
+                file.set("cornerBraceRecoilEnabled", cornerBraceRecoilEnabled);
+                file.set("cornerBraceRequireCover", cornerBraceRequireCover);
+                file.set("cornerBracePitchRecoilMultiplier", cornerBracePitchRecoilMultiplier);
+                file.set("cornerBraceYawRecoilMultiplier", cornerBraceYawRecoilMultiplier);
                 file.save();
             }
         } catch (Exception ignored) {
@@ -219,7 +247,11 @@ public final class ServerConfig {
             allowPeekWhenAirborne,
             allowPeekWhenMounted,
             allowPeekWhenFlying,
-            disablePeekInSpectatorMode
+            disablePeekInSpectatorMode,
+            cornerBraceRecoilEnabled,
+            cornerBraceRequireCover,
+            (float) cornerBracePitchRecoilMultiplier,
+            (float) cornerBraceYawRecoilMultiplier
         );
     }
 
@@ -289,6 +321,10 @@ public final class ServerConfig {
                 allowPeekWhenMounted = readBool(file, "allowPeekWhenMounted", allowPeekWhenMounted);
                 allowPeekWhenFlying = readBool(file, "allowPeekWhenFlying", allowPeekWhenFlying);
                 disablePeekInSpectatorMode = readBool(file, "disablePeekInSpectatorMode", disablePeekInSpectatorMode);
+                cornerBraceRecoilEnabled = readBool(file, "cornerBraceRecoilEnabled", cornerBraceRecoilEnabled);
+                cornerBraceRequireCover = readBool(file, "cornerBraceRequireCover", cornerBraceRequireCover);
+                cornerBracePitchRecoilMultiplier = readDouble(file, "cornerBracePitchRecoilMultiplier", cornerBracePitchRecoilMultiplier, 0.30, 1.00);
+                cornerBraceYawRecoilMultiplier = readDouble(file, "cornerBraceYawRecoilMultiplier", cornerBraceYawRecoilMultiplier, 0.30, 1.00);
             }
             return true;
         } catch (Exception ignored) {
@@ -358,6 +394,10 @@ public final class ServerConfig {
         public final boolean allowPeekWhenMounted;
         public final boolean allowPeekWhenFlying;
         public final boolean disablePeekInSpectatorMode;
+        public final boolean cornerBraceRecoilEnabled;
+        public final boolean cornerBraceRequireCover;
+        public final float cornerBracePitchRecoilMultiplier;
+        public final float cornerBraceYawRecoilMultiplier;
 
         public Snapshot(
             float playerLateralOffset,
@@ -377,7 +417,11 @@ public final class ServerConfig {
             boolean allowPeekWhenAirborne,
             boolean allowPeekWhenMounted,
             boolean allowPeekWhenFlying,
-            boolean disablePeekInSpectatorMode
+            boolean disablePeekInSpectatorMode,
+            boolean cornerBraceRecoilEnabled,
+            boolean cornerBraceRequireCover,
+            float cornerBracePitchRecoilMultiplier,
+            float cornerBraceYawRecoilMultiplier
         ) {
             this.playerLateralOffset = Math.max(0.0F, playerLateralOffset);
             this.keepFeetStationary = keepFeetStationary;
@@ -401,6 +445,10 @@ public final class ServerConfig {
             this.allowPeekWhenMounted = allowPeekWhenMounted;
             this.allowPeekWhenFlying = allowPeekWhenFlying;
             this.disablePeekInSpectatorMode = disablePeekInSpectatorMode;
+            this.cornerBraceRecoilEnabled = cornerBraceRecoilEnabled;
+            this.cornerBraceRequireCover = cornerBraceRequireCover;
+            this.cornerBracePitchRecoilMultiplier = Math.max(0.30F, Math.min(1.00F, cornerBracePitchRecoilMultiplier));
+            this.cornerBraceYawRecoilMultiplier = Math.max(0.30F, Math.min(1.00F, cornerBraceYawRecoilMultiplier));
         }
 
         public static Snapshot defaults() {
@@ -422,7 +470,11 @@ public final class ServerConfig {
                 true,
                 false,
                 false,
-                true
+                true,
+                true,
+                true,
+                0.82F,
+                0.80F
             );
         }
 

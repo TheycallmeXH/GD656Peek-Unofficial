@@ -432,6 +432,38 @@ public final class ClothConfigScreenFactory {
                 .build()
         );
         serverCat.addEntry(
+            entry.startBooleanToggle(Component.translatable("gd656peek.config.cornerBraceRecoilEnabled"), displayServer.cornerBraceRecoilEnabled)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("gd656peek.config.cornerBraceRecoilEnabled.tooltip"))
+                .setSaveConsumer(v -> ServerConfig.cornerBraceRecoilEnabled = v)
+                .build()
+        );
+        serverCat.addEntry(
+            entry.startBooleanToggle(Component.translatable("gd656peek.config.cornerBraceRequireCover"), displayServer.cornerBraceRequireCover)
+                .setDefaultValue(true)
+                .setTooltip(Component.translatable("gd656peek.config.cornerBraceRequireCover.tooltip"))
+                .setSaveConsumer(v -> ServerConfig.cornerBraceRequireCover = v)
+                .build()
+        );
+        serverCat.addEntry(
+            entry.startDoubleField(Component.translatable("gd656peek.config.cornerBracePitchRecoilMultiplier"), displayServer.cornerBracePitchRecoilMultiplier)
+                .setDefaultValue(0.82)
+                .setMin(0.30)
+                .setMax(1.00)
+                .setTooltip(Component.translatable("gd656peek.config.cornerBracePitchRecoilMultiplier.tooltip"))
+                .setSaveConsumer(v -> ServerConfig.cornerBracePitchRecoilMultiplier = v)
+                .build()
+        );
+        serverCat.addEntry(
+            entry.startDoubleField(Component.translatable("gd656peek.config.cornerBraceYawRecoilMultiplier"), displayServer.cornerBraceYawRecoilMultiplier)
+                .setDefaultValue(0.80)
+                .setMin(0.30)
+                .setMax(1.00)
+                .setTooltip(Component.translatable("gd656peek.config.cornerBraceYawRecoilMultiplier.tooltip"))
+                .setSaveConsumer(v -> ServerConfig.cornerBraceYawRecoilMultiplier = v)
+                .build()
+        );
+        serverCat.addEntry(
             entry.startBooleanToggle(Component.translatable("gd656peek.config.allowPeekWhenProne"), displayServer.allowPeekWhenProne)
                 .setDefaultValue(true)
                 .setTooltip(Component.translatable("gd656peek.config.allowPeekWhenProne.tooltip"))

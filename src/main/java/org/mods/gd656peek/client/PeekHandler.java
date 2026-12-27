@@ -43,6 +43,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.mods.gd656peek.Config;
+import org.mods.gd656peek.CornerBraceRecoilHelper;
 import org.mods.gd656peek.PeekDynamics;
 import org.mods.gd656peek.PeekHitboxGeometry;
 import org.mods.gd656peek.PeekLeanEyePosition;
@@ -102,6 +103,11 @@ public final class PeekHandler {
     private static PeekRestrictions.PeekPosture lastPosture = PeekRestrictions.PeekPosture.STANDING;
     private static PeekRestrictions.PeekPosture prevPosture = PeekRestrictions.PeekPosture.STANDING;
     private static int postureTransitionGraceTicks = 0;
+
+    // Corner-braced recoil reduction state (updated per tick to avoid raycasts on shot frames)
+    private static boolean cornerBraceGrounded = false;
+    private static boolean cornerBraceHasCover = false;
+    private static int cornerBraceGraceTicks = 0;
 
     // Last rendered camera poses (for pixel-accurate First-Person <-> ShoulderSurfing aim-point sync)
     private static Vec3 lastFirstPersonCameraPos = null;
@@ -266,6 +272,7 @@ public final class PeekHandler {
         }
 
         applyEffectiveTargetState(player, desiredDirection, automatic, decision, lastPosture);
+        updateCornerBraceState(player, state);
 
         // PUBG-style ShoulderSurfing shoulder auto-swap when peeking left/right in 3rd-person
         if (Config.shoulderSurfingSyncEnabled
@@ -560,6 +567,9 @@ public final class PeekHandler {
         lastPosture = PeekRestrictions.PeekPosture.STANDING;
         prevPosture = PeekRestrictions.PeekPosture.STANDING;
         postureTransitionGraceTicks = 0;
+        cornerBraceGrounded = false;
+        cornerBraceHasCover = false;
+        cornerBraceGraceTicks = 0;
         lastFirstPersonCameraPos = null;
         lastThirdPersonCameraPos = null;
         lastFirstPersonPoseMs = 0L;
@@ -682,6 +692,65 @@ public final class PeekHandler {
         double leanRadius = (double) visualFactor * getSmoothedMaxLateralOffset();
         double expanded = baseRadius + leanRadius + 0.12;
         return expanded * expanded;
+    }
+
+    private static void updateCornerBraceState(LocalPlayer player, PeekRestrictions.PlayerStateSnapshot state) {
+        cornerBraceGrounded = player.onGround() || state.isLandProne();
+        if (!serverSnapshot.cornerBraceRecoilEnabled || targetDirection == 0 || !cornerBraceGrounded) {
+            cornerBraceHasCover = false;
+            cornerBraceGraceTicks = 0;
+            return;
+        }
+        if (!serverSnapshot.cornerBraceRequireCover) {
+            cornerBraceHasCover = true;
+            cornerBraceGraceTicks = 0;
+            return;
+        }
+        Vec3 anchorEye = player.getEyePosition().subtract(OFFSET_CONTROLLER.appliedVector());
+        Vec3 leanedEye = getLeanedEyePositionForEntity(player, 1.0F);
+        boolean detected = CornerBraceRecoilHelper.detectCoverBrace(
+            anchorEye,
+            leanedEye,
+            player.getYRot(),
+            targetDirection,
+            CornerBraceRecoilHelper.DEFAULT_COVER_RANGE,
+            CornerBraceRecoilHelper.DEFAULT_CLEAR_SIGHT_RANGE,
+            (start, dir, maxDist) -> {
+                HitResult hit = clip(player, start, dir, maxDist);
+                return hit.getType() == Type.MISS ? maxDist : start.distanceTo(hit.getLocation());
+            }
+        );
+        if (detected) {
+            cornerBraceHasCover = true;
+            cornerBraceGraceTicks = 4;
+        } else if (cornerBraceGraceTicks > 0) {
+            cornerBraceGraceTicks--;
+            cornerBraceHasCover = cornerBraceGraceTicks > 0;
+        } else {
+            cornerBraceHasCover = false;
+        }
+    }
+
+    public static float getCornerBracePitchRecoilMultiplier() {
+        return CornerBraceRecoilHelper.computeEffectiveRecoilMultiplier(
+            serverSnapshot.cornerBraceRecoilEnabled,
+            serverSnapshot.cornerBraceRequireCover,
+            cornerBraceGrounded,
+            cornerBraceHasCover,
+            getVisualLeanFactor(),
+            serverSnapshot.cornerBracePitchRecoilMultiplier
+        );
+    }
+
+    public static float getCornerBraceYawRecoilMultiplier() {
+        return CornerBraceRecoilHelper.computeEffectiveRecoilMultiplier(
+            serverSnapshot.cornerBraceRecoilEnabled,
+            serverSnapshot.cornerBraceRequireCover,
+            cornerBraceGrounded,
+            cornerBraceHasCover,
+            getVisualLeanFactor(),
+            serverSnapshot.cornerBraceYawRecoilMultiplier
+        );
     }
 
     /**

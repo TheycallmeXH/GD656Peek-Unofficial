@@ -12,6 +12,7 @@
   ],
   "client": [
     "client.CameraMixin",
+    "tacz.CameraSetupEventMixin",
     "taczadditions.LaserDotHandlerMixin",
     "taczadvanced.TaczAdvancedEventsMixin",
     "firstbody.FirstBodyClientMixin"
